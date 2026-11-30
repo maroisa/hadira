@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\PenggunaFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -59,6 +60,45 @@ class Pengguna extends Authenticatable
         return $this->hasMany(PenjadwalanPengguna::class, 'pengguna_id');
     }
 
+    public function pengajuanIzin(): HasMany
+    {
+        return $this->hasMany(PengajuanIzin::class, 'pengguna_id');
+    }
+
+    /**
+     * Hanya akun berperan karyawan (bukan admin/manager).
+     *
+     * @param  Builder<Pengguna>  $query
+     */
+    public function scopeKaryawan(Builder $query): void
+    {
+        $query->whereHas('jabatan', fn (Builder $q) => $q->where('nama', 'karyawan'));
+    }
+
+    /**
+     * Hari cuti yang sudah disetujui (tercatat sebagai status "Cuti" di jadwal) pada tahun tertentu.
+     */
+    public function cutiTerpakai(int $tahun): int
+    {
+        return $this->penjadwalan()
+            ->whereYear('tanggal', $tahun)
+            ->whereHas('status', fn (Builder $q) => $q->where('nama', 'Cuti'))
+            ->count();
+    }
+
+    /**
+     * Hari cuti yang masih menunggu persetujuan admin pada tahun tertentu.
+     */
+    public function cutiMenunggu(int $tahun): int
+    {
+        return (int) $this->pengajuanIzin()
+            ->where('jenis', 'Cuti')
+            ->where('status', PengajuanIzin::MENUNGGU)
+            ->whereYear('tanggal_mulai', $tahun)
+            ->get()
+            ->sum(fn (PengajuanIzin $pengajuan): int => $pengajuan->jumlah_hari);
+    }
+
     public function adalahAdmin(): bool
     {
         $this->loadMissing('jabatan');
@@ -82,7 +122,7 @@ class Pengguna extends Authenticatable
     protected function kodeKaryawan(): Attribute
     {
         return Attribute::get(function (): string {
-            $awalan = $this->adalahAdmin() ? 'ADM-' : 'CIR-';
+            $awalan = $this->adalahAdmin() ? 'ADM-' : 'KRY-';
 
             return $awalan.str_pad((string) $this->id, 3, '0', STR_PAD_LEFT);
         });

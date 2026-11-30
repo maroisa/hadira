@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Jabatan;
 use App\Models\Jadwal;
 use App\Models\Kehadiran;
+use App\Models\PengajuanIzin;
 use App\Models\Pengguna;
 use App\Models\PenjadwalanPengguna;
 use App\Models\StatusJadwal;
@@ -38,6 +39,7 @@ class DatabaseSeeder extends Seeder
         $statusWfh = StatusJadwal::query()->firstOrCreate(['nama' => 'Hadir (dari rumah)']);
         $statusIzin = StatusJadwal::query()->firstOrCreate(['nama' => 'Izin']);
         $statusSakit = StatusJadwal::query()->firstOrCreate(['nama' => 'Sakit']);
+        StatusJadwal::query()->firstOrCreate(['nama' => 'Cuti']);
 
         $this->call([
             PenggunaSeeder::class,
@@ -98,10 +100,10 @@ class DatabaseSeeder extends Seeder
                         [
                             'waktu_masuk' => $tanggal->copy()->setTime($jamMasuk, $menitMasuk),
                             'waktu_keluar' => $tanggal->copy()->setTime(17, 2 + ($indeks % 15)),
-                            'lokasi_masuk' => config('absensi.lokasi_kantor'),
-                            'lokasi_keluar' => config('absensi.lokasi_kantor'),
+                            'lokasi_masuk' => $status->id === $statusWfh->id ? 'Dari rumah' : config('absensi.lokasi_kantor'),
+                            'lokasi_keluar' => $status->id === $statusWfh->id ? 'Dari rumah' : config('absensi.lokasi_kantor'),
                             'catatan' => $status->id === $statusWfh->id ? 'Dari rumah' : 'Kantor Pusat',
-                        ],
+                        ] + $this->koordinatContoh($status->id === $statusWfh->id, $indeks),
                     );
                 }
 
@@ -117,10 +119,58 @@ class DatabaseSeeder extends Seeder
                             'lokasi_masuk' => config('absensi.lokasi_kantor'),
                             'lokasi_keluar' => null,
                             'catatan' => 'Kantor Pusat',
-                        ],
+                            'lat_keluar' => null,
+                            'lng_keluar' => null,
+                            'akurasi_keluar' => null,
+                            'status_lokasi_keluar' => null,
+                        ] + $this->koordinatContoh(false, $indeks),
                     );
                 }
             }
         }
+
+        // Contoh pengajuan yang menunggu persetujuan admin.
+        foreach ($karyawanAktif->take(2) as $urutan => $karyawan) {
+            $mulai = today()->addWeekdays(3 + $urutan)->toDateString();
+
+            // Kunci pada alasan (bukan tanggal) supaya seeder aman dijalankan berulang di hari berbeda.
+            PengajuanIzin::query()->firstOrCreate(
+                [
+                    'pengguna_id' => $karyawan->id,
+                    'alasan' => $urutan === 0 ? 'Acara keluarga di luar kota' : 'Mengurus dokumen kependudukan',
+                ],
+                [
+                    'jenis' => $urutan === 0 ? 'Cuti' : 'Izin',
+                    'tanggal_mulai' => $mulai,
+                    'tanggal_selesai' => $mulai,
+                    'status' => PengajuanIzin::MENUNGGU,
+                ],
+            );
+        }
+
+    }
+
+    /**
+     * Koordinat contoh: WFO beberapa meter dari titik kantor, WFH di sekitar Solo.
+     *
+     * @return array<string, mixed>
+     */
+    private function koordinatContoh(bool $dariRumah, int $indeks): array
+    {
+        $geser = ($indeks % 5) * 0.00006;
+        $lat = $dariRumah ? -7.5605 - ($indeks * 0.004) : (float) config('absensi.kantor_lat') + $geser;
+        $lng = $dariRumah ? 110.8120 + ($indeks * 0.003) : (float) config('absensi.kantor_lng') - $geser;
+        $status = $dariRumah ? Kehadiran::LOKASI_WFH : Kehadiran::LOKASI_VALID;
+
+        return [
+            'lat_masuk' => $lat,
+            'lng_masuk' => $lng,
+            'akurasi_masuk' => 12 + $indeks,
+            'status_lokasi_masuk' => $status,
+            'lat_keluar' => $lat,
+            'lng_keluar' => $lng,
+            'akurasi_keluar' => 15 + $indeks,
+            'status_lokasi_keluar' => $status,
+        ];
     }
 }

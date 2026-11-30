@@ -85,3 +85,18 @@
     .login-note { margin-top: 10px; }
     .login-copy { bottom: 14px; }
 }
+
+/* ===== Animasi login: masuk bertahap, sekali saat halaman dibuka ===== */
+.login-hero .eyebrow { animation: muncul-turun .5s .05s var(--ease-out) both; }
+.login-hero h1 { animation: muncul-naik .6s .12s var(--ease-out) both; }
+.login-hero .lead { animation: muncul-naik .6s .2s var(--ease-out) both; }
+.login-art { animation: pudar .8s .25s var(--ease-out) both; }
+.login-illu { animation: muncul-naik .8s .3s var(--ease-out) both; }
+.login-badge { animation: muncul-naik .6s .7s var(--ease-out) both; }
+.login-badge .tick { animation: pudar .5s .9s both; }
+.login-form { animation: muncul-naik .55s .1s var(--ease-out) both; }
+.role-tabs a { transition: background var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-base); }
+
+@media (prefers-reduced-motion: reduce) {
+    .login-illu, .login-badge, .login-hero h1, .login-hero .lead, .login-form, .login-hero .eyebrow { animation-name: pudar; }
+}

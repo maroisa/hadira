@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Ubah Karyawan — Hadira')
+@section('title', 'Ubah Karyawan · Hadira')
 @section('heading', 'Ubah Data Karyawan')
 @section('subheading', 'Perbarui informasi dan status akses ' . $pengguna->nama . '.')
 

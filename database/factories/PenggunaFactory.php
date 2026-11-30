@@ -30,7 +30,7 @@ class PenggunaFactory extends Factory
             'posisi' => fake()->randomElement($posisiList),
             'tanggal_lahir' => fake()->dateTimeBetween('-40 years', '-20 years')->format('Y-m-d'),
             'jenis_kelamin' => fake()->randomElement(['Perempuan', 'Laki-laki']),
-            'alamat' => fake()->streetAddress().', Jakarta',
+            'alamat' => fake()->streetAddress().', Sukoharjo',
             'password' => static::$password ??= Hash::make('password123'),
             'aktif' => true,
             'jabatan_id' => fn (): int => Jabatan::query()->where('nama', 'karyawan')->value('id')

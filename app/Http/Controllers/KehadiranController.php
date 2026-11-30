@@ -2,24 +2,26 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Jadwal;
 use App\Models\Kehadiran;
 use App\Models\Pengguna;
 use App\Models\PenjadwalanPengguna;
-use App\Models\StatusJadwal;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class KehadiranController extends Controller
 {
     private const PER_HALAMAN = 8;
+
+    /**
+     * Hasil pemeriksaan sementara (tidak disimpan): WFO dengan GPS akurat tetapi di luar radius.
+     */
+    private const LOKASI_DI_LUAR = 'di_luar';
 
     public function index(Request $request): View
     {
@@ -39,11 +41,19 @@ class KehadiranController extends Controller
         ];
 
         if (! $adalahAdmin) {
+            $pengguna = $request->user();
+            $tampil['pengajuans'] = $pengguna->pengajuanIzin()
+                ->latest()
+                ->limit(5)
+                ->get();
+            $tampil['sisaCuti'] = max(0, (int) config('absensi.jatah_cuti', 12) - $pengguna->cutiTerpakai(today()->year));
+            $tampil['cutiMenunggu'] = $pengguna->cutiMenunggu(today()->year);
+
             return view('kehadiran.riwayat', $tampil);
         }
 
         $tampil['penggunas'] = Pengguna::query()
-            ->whereHas('jabatan', fn ($q) => $q->where('nama', 'karyawan'))
+            ->karyawan()
             ->orderBy('nama')
             ->get();
 
@@ -92,7 +102,7 @@ class KehadiranController extends Controller
     {
         abort_unless((int) $penjadwalan->pengguna_id === (int) $request->user()->id, 403);
 
-        $data = $request->validate($this->aturanLokasi());
+        $data = $request->validate($this->aturanCatatan());
 
         $penjadwalan->loadMissing(['status', 'kehadiran', 'jadwal']);
 
@@ -110,15 +120,26 @@ class KehadiranController extends Controller
             return back()->withErrors(['absen' => 'Anda sudah melakukan absen masuk hari ini.']);
         }
 
-        $lokasi = (! empty($data['latitude']) && ! empty($data['longitude']))
-            ? $data['latitude'].','.$data['longitude']
-            : (string) config('absensi.lokasi_kantor', 'Kantor Pusat · Jakarta');
+        if (now()->format('H:i') >= substr((string) $penjadwalan->jadwal->jam_pulang, 0, 5)) {
+            return back()->withErrors(['absen' => 'Jam kerja hari ini sudah berakhir, absen masuk ditutup. Hubungi admin bila ada kendala.']);
+        }
+
+        $diKantor = ! str_contains($penjadwalan->status->nama, 'rumah');
+        $lokasi = $this->periksaLokasi($data, $diKantor);
+
+        if ($lokasi['status'] === self::LOKASI_DI_LUAR) {
+            return back()->withErrors(['absen' => $this->pesanDiLuarRadius($lokasi['jarak'])]);
+        }
 
         Kehadiran::query()->create([
             'penjadwalan_pengguna_id' => $penjadwalan->id,
             'waktu_masuk' => now(),
-            'lokasi_masuk' => $lokasi,
-            'catatan' => ! empty($data['catatan']) ? $data['catatan'] : 'Kantor Pusat',
+            'lokasi_masuk' => $this->labelLokasi($diKantor),
+            'lat_masuk' => $lokasi['lat'],
+            'lng_masuk' => $lokasi['lng'],
+            'akurasi_masuk' => $lokasi['akurasi'],
+            'status_lokasi_masuk' => $lokasi['status'],
+            'catatan' => ! empty($data['catatan']) ? $data['catatan'] : $this->labelLokasi($diKantor),
         ]);
 
         $penjadwalan->load('kehadiran');
@@ -127,90 +148,51 @@ class KehadiranController extends Controller
             $pesan .= ' Status tercatat terlambat.';
         }
 
-        return redirect()->route('dashboard')->with('success', $pesan);
+        return $this->kembaliKeBeranda($pesan, $lokasi['status']);
     }
 
     public function keluar(Request $request, Kehadiran $kehadiran): RedirectResponse
     {
-        $kehadiran->loadMissing('penjadwalan');
+        $kehadiran->loadMissing(['penjadwalan.jadwal', 'penjadwalan.status']);
 
         abort_unless((int) $kehadiran->penjadwalan->pengguna_id === (int) $request->user()->id, 403);
 
-        $data = $request->validate($this->aturanLokasi());
+        $data = $request->validate($this->aturanCatatan());
 
         if ($kehadiran->waktu_keluar !== null) {
             return back()->withErrors(['absen' => 'Anda sudah melakukan absen pulang hari ini.']);
         }
 
-        $lokasi = (! empty($data['latitude']) && ! empty($data['longitude']))
-            ? $data['latitude'].','.$data['longitude']
-            : (string) config('absensi.lokasi_kantor', 'Kantor Pusat · Jakarta');
+        // Absen pulang hanya di hari yang sama. Lewat dari itu tercatat "Tidak absen pulang".
+        if (! $kehadiran->penjadwalan->tanggal->isToday()) {
+            return back()->withErrors([
+                'absen' => 'Batas absen pulang sudah lewat (hanya di hari yang sama). Catatan ditandai tidak absen pulang.',
+            ]);
+        }
+
+        $diKantor = ! str_contains((string) $kehadiran->penjadwalan->status?->nama, 'rumah');
+        $lokasi = $this->periksaLokasi($data, $diKantor);
+
+        if ($lokasi['status'] === self::LOKASI_DI_LUAR) {
+            return back()->withErrors(['absen' => $this->pesanDiLuarRadius($lokasi['jarak'])]);
+        }
 
         $kehadiran->update([
             'waktu_keluar' => now(),
-            'lokasi_keluar' => $lokasi,
+            'lokasi_keluar' => $this->labelLokasi($diKantor),
+            'lat_keluar' => $lokasi['lat'],
+            'lng_keluar' => $lokasi['lng'],
+            'akurasi_keluar' => $lokasi['akurasi'],
+            'status_lokasi_keluar' => $lokasi['status'],
             'catatan' => ! empty($data['catatan']) ? $data['catatan'] : $kehadiran->catatan,
         ]);
 
-        return redirect()->route('dashboard')
-            ->with('success', 'Absen pulang berhasil dicatat pukul '.now()->format('H:i').' WIB.');
-    }
-
-    public function ajukanIzin(Request $request): RedirectResponse
-    {
-        $pengguna = $request->user();
-
-        $data = $request->validate([
-            'tanggal' => ['required', 'date'],
-            'jenis' => ['required', Rule::in(['Izin', 'Sakit'])],
-            'catatan' => ['required', 'string', 'max:150'],
-        ], [
-            'tanggal.required' => 'Tanggal pengajuan wajib diisi.',
-            'jenis.required' => 'Jenis pengajuan wajib dipilih.',
-            'catatan.required' => 'Keterangan pengajuan wajib diisi.',
-        ]);
-
-        $tanggal = Carbon::parse($data['tanggal']);
-
-        $jadwalAda = PenjadwalanPengguna::query()
-            ->with('kehadiran')
-            ->where('pengguna_id', $pengguna->id)
-            ->whereDate('tanggal', $tanggal)
-            ->first();
-
-        if ($jadwalAda?->kehadiran !== null) {
-            return back()
-                ->withInput()
-                ->withErrors(['tanggal' => 'Sudah ada catatan kehadiran pada tanggal tersebut.']);
+        $pesan = 'Absen pulang berhasil dicatat pukul '.now()->format('H:i').' WIB.';
+        if (now()->format('H:i') < substr((string) $kehadiran->penjadwalan->jadwal->jam_pulang, 0, 5)) {
+            $pesan .= ' Tercatat pulang sebelum jam kerja selesai.';
         }
 
-        $status = StatusJadwal::query()->firstOrCreate(['nama' => $data['jenis']]);
-        $jadwalId = $jadwalAda?->jadwal_id
-            ?? Jadwal::query()->orderBy('id')->value('id')
-            ?? Jadwal::query()->create([
-                'nama' => 'Jam Normal',
-                'jam_masuk' => '08:00:00',
-                'jam_pulang' => '17:00:00',
-            ])->id;
-
-        if ($jadwalAda !== null) {
-            $jadwalAda->update([
-                'status_id' => $status->id,
-                'catatan' => trim($data['catatan']),
-            ]);
-        } else {
-            PenjadwalanPengguna::query()->create([
-                'pengguna_id' => $pengguna->id,
-                'jadwal_id' => $jadwalId,
-                'status_id' => $status->id,
-                'tanggal' => $tanggal->toDateString(),
-                'catatan' => trim($data['catatan']),
-            ]);
-        }
-
-        return redirect()
-            ->route('kehadiran.index', ['bulan' => $tanggal->format('Y-m')])
-            ->with('success', 'Pengajuan '.mb_strtolower($data['jenis']).' berhasil dicatat.');
+        return $this->kembaliKeBeranda($pesan, $lokasi['status']);
     }
 
     /**
@@ -220,7 +202,7 @@ class KehadiranController extends Controller
     {
         $request->validate([
             'bulan' => ['nullable', 'date_format:Y-m'],
-            'status' => ['nullable', 'in:hadir,terlambat,izin,sakit,tanpa-keterangan,terjadwal'],
+            'status' => ['nullable', 'in:hadir,terlambat,izin,sakit,cuti,tanpa-keterangan,terjadwal'],
             'pengguna_id' => ['nullable', 'integer'],
         ]);
 
@@ -248,6 +230,7 @@ class KehadiranController extends Controller
             'terlambat' => $hitung->get('terlambat', 0),
             'izin' => $hitung->get('izin', 0),
             'sakit' => $hitung->get('sakit', 0),
+            'cuti' => $hitung->get('cuti', 0),
             'tanpa_keterangan' => $hitung->get('tanpa-keterangan', 0),
         ];
 
@@ -278,13 +261,83 @@ class KehadiranController extends Controller
     /**
      * @return array<string, array<int, string>>
      */
-    private function aturanLokasi(): array
+    private function aturanCatatan(): array
     {
         return [
-            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            // Koordinat & akurasi dikirim browser (public/js/lokasi-absen.js) bila izin lokasi diberikan.
+            'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
+            'akurasi' => ['nullable', 'numeric', 'min:0'],
             'catatan' => ['nullable', 'string', 'max:255'],
         ];
+    }
+
+    /**
+     * WFO dikunci radius dari titik kantor; WFH hanya dicatat.
+     * Jarak dihitung di server supaya tidak bergantung pada perhitungan browser.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{status: string, lat: ?float, lng: ?float, akurasi: ?int, jarak: ?int}
+     */
+    private function periksaLokasi(array $data, bool $diKantor): array
+    {
+        $punyaKoordinat = isset($data['latitude'], $data['longitude']);
+        $lat = $punyaKoordinat ? (float) $data['latitude'] : null;
+        $lng = $punyaKoordinat ? (float) $data['longitude'] : null;
+        $akurasi = isset($data['akurasi']) ? (int) round((float) $data['akurasi']) : null;
+
+        $hasil = ['lat' => $lat, 'lng' => $lng, 'akurasi' => $akurasi, 'jarak' => null];
+
+        if (! $diKantor) {
+            return ['status' => Kehadiran::LOKASI_WFH] + $hasil;
+        }
+
+        $akurasiBaik = $akurasi !== null && $akurasi <= (int) config('absensi.batas_akurasi_meter', 100);
+
+        if (! $punyaKoordinat || ! $akurasiBaik) {
+            return ['status' => Kehadiran::LOKASI_TIDAK_TERVERIFIKASI] + $hasil;
+        }
+
+        $hasil['jarak'] = $this->jarakMeter($lat, $lng, (float) config('absensi.kantor_lat'), (float) config('absensi.kantor_lng'));
+
+        return [
+            'status' => $hasil['jarak'] <= (int) config('absensi.radius_meter', 50) ? Kehadiran::LOKASI_VALID : self::LOKASI_DI_LUAR,
+        ] + $hasil;
+    }
+
+    /**
+     * Jarak dua titik di permukaan bumi dalam meter (rumus Haversine).
+     */
+    private function jarakMeter(float $lat1, float $lng1, float $lat2, float $lng2): int
+    {
+        $jariJariBumi = 6371000;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+
+        return (int) round($jariJariBumi * 2 * atan2(sqrt($a), sqrt(1 - $a)));
+    }
+
+    private function pesanDiLuarRadius(?int $jarak): string
+    {
+        return 'Kamu berada ±'.number_format((int) $jarak, 0, ',', '.').' m dari kantor. Absen kerja di kantor maksimal '
+            .config('absensi.radius_meter', 50).' m dari titik kantor.';
+    }
+
+    private function labelLokasi(bool $diKantor): string
+    {
+        return $diKantor ? (string) config('absensi.lokasi_kantor', 'Kantor Pusat') : 'Dari rumah';
+    }
+
+    private function kembaliKeBeranda(string $pesan, string $statusLokasi): RedirectResponse
+    {
+        $respons = redirect()->route('dashboard')->with('success', $pesan);
+
+        if ($statusLokasi === Kehadiran::LOKASI_TIDAK_TERVERIFIKASI) {
+            $respons->with('warning', 'Lokasi tidak terverifikasi (izin lokasi ditolak atau sinyal GPS lemah). Absen tetap tercatat dan akan ditinjau admin.');
+        }
+
+        return $respons;
     }
 
     private function amankanCsv(string $nilai): string

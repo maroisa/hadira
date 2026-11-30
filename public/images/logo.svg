@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#F5963A"/><circle cx="16" cy="16" r="10" fill="#F4CDBA"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Hadira">
+  <rect x="4" y="4" width="56" height="56" rx="17" fill="#116B78"/>
+  <rect x="17" y="16" width="8" height="32" rx="4" fill="#FFF4EA"/>
+  <rect x="39" y="16" width="8" height="32" rx="4" fill="#FFF4EA"/>
+  <rect x="21" y="29" width="22" height="6.5" rx="3.25" fill="#F5963A"/>
+  <circle cx="32" cy="19.5" r="4.2" fill="#F5963A"/>
+</svg>

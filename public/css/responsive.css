@@ -13,6 +13,8 @@
 
 /* ---------- Laptop kecil / tablet landscape ---------- */
 @media (max-width: 1200px) {
+    .filter-fit { flex-wrap: wrap; }
+    .filter-fit .date-range { flex-basis: 100%; }
     .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .stats.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .dash-top,
@@ -36,33 +38,63 @@
         transform: translateX(-100%); transition: transform .25s ease;
     }
     .nav-toggle:checked ~ .sidebar { transform: none; box-shadow: 8px 0 32px #0b525d40; }
+    .nav-sorot, .nav { view-transition-name: none; }
     .nav-toggle:checked ~ .nav-overlay {
         display: block; position: fixed; inset: 0; z-index: 50;
         background: #1e2a3266; cursor: pointer;
     }
 
-    .menu-btn {
-        display: grid; place-items: center; flex-shrink: 0;
-        width: 42px; height: 42px; border-radius: 12px;
-        background: #fff; color: var(--teal-700); cursor: pointer;
+    /* Bar atas HP/tablet: [menu] [logo Hadira] ...... [lonceng] [avatar], lalu judul halaman di bawahnya */
+    .main { padding: 0 16px 20px; }
+    .page-head {
+        display: grid; grid-template-columns: auto 1fr auto auto; grid-template-rows: 60px auto auto;
+        grid-template-areas: "menu brand bell akun" "judul judul judul judul" "cta cta cta cta";
+        align-items: center; gap: 0 8px; margin: 0 -16px 20px; padding: 0 16px;
     }
-
-    .main { padding: 16px 16px 20px; }
-    .page-head { flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-bottom: 20px; }
-    .page-head > div:not(.head-actions) { flex: 1; min-width: 0; }
+    .page-head::before {
+        content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 60px;
+        background: #fff; border-bottom: 1px solid var(--line);
+    }
+    .menu-btn {
+        grid-area: menu; display: grid; place-items: center;
+        width: 40px; height: 40px; margin-left: -8px; border-radius: 10px;
+        color: var(--teal-700); cursor: pointer;
+    }
+    .menu-btn:hover { background: var(--bg); }
+    .page-brand { grid-area: brand; display: flex; align-items: center; gap: 8px; font: 700 17px var(--font-head); color: var(--text-strong); }
+    .page-brand .logo-hadira { width: 30px; height: 30px; }
+    .head-actions { display: contents; }
+    .head-actions > .popover-wrap { grid-area: bell; }
+    .head-actions > .user-pill { grid-area: akun; }
+    .bell { width: 38px; height: 38px; background: var(--bg); }
+    .user-pill { height: auto; padding: 0; background: none; }
+    .user-pill:hover { box-shadow: none; }
+    .user-pill .meta { display: none; }
+    .popover-panel { width: min(300px, calc(100vw - 32px)); }
+    .page-title { grid-area: judul; padding-top: 18px; }
     .page-head h1 { font-size: 22px; }
     .page-head p { font-size: 13px; }
-    .head-actions { width: 100%; flex-wrap: wrap; gap: 10px; margin-top: 0; }
-    .head-actions .user-pill { margin-left: auto; }
+    .head-cta { grid-area: cta; margin-top: 14px; flex-wrap: wrap; }
+    .head-cta .btn { flex: 1 1 auto; }
 
     .form-grid { grid-template-columns: 1fr; }
     .card-head { flex-wrap: wrap; }
 
     /* Tabel tidak digencet: tetap lebar dan bisa digeser ke samping */
     .table-wrap { margin: 0 -4px; padding: 0 4px; -webkit-overflow-scrolling: touch; }
-    .table-wrap .table { min-width: 680px; }
+    .table-wrap .table { min-width: 680px; width: max-content; max-width: none; table-layout: auto; }
+    .table-wrap .table col { width: auto !important; }
+    .table thead th, .table tbody td { white-space: nowrap; }
+    .table .cell-wrap { white-space: normal; min-width: 200px; }
 
-    .filter-row { flex-wrap: wrap; }
+    /* Tab status (pengajuan): sama lebar, tanpa scrollbar */
+    .seg-tabs { display: flex; width: 100%; scrollbar-width: none; }
+    .seg-tabs::-webkit-scrollbar { display: none; }
+    .seg-tabs a { flex: 1 1 0; justify-content: center; padding: 0 8px; }
+
+    .filter-row, .filter-fit { flex-wrap: wrap; }
+    .filter-fit .control, .filter-fit .control.select { flex: 1 1 180px; }
+    .filter-fit .date-range { flex: 1 1 100%; }
     .filter-row .count { margin-left: 0; width: 100%; }
     .emp-filter .search { min-width: 100%; }
 
@@ -84,20 +116,33 @@
 
     /* Kartu sapaan: gambar disembunyikan supaya teks tidak tertutup */
     .hero { min-height: 0; padding: 22px 20px; }
-    .hero-img { display: none; }
-    .hero p { max-width: none; }
+    .hero-img, .hero::before { display: none; }
+    .hero p, .hero > :not(.hero-img) { max-width: none; }
 
-    .user-pill .meta { display: none; }
-    .user-pill { padding: 6px; }
-    .head-actions .btn { flex: 1 1 auto; }
 
     .filter-row .control,
     .filter-row .control.select,
     .emp-filter .select,
     .emp-filter .select.sm { width: 100%; }
     .filter-row .btn { width: 100%; }
+    .filter-row .control.wide { width: 100%; }
+    .approve-actions .popover-panel { right: auto; left: 0; }
 
     .chart { gap: 6px; }
+    /* Kartu statistik ganjil terakhir dibuat selebar baris, tombol aksi daftar sama lebar */
+    .stats > .stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .emp-actions { width: 100%; }
+    .emp-actions .btn { flex: 1 1 100%; }
+    .emp-filter .btn { flex: 1 1 100%; }
+    .absen-waktu-kolom { padding: 12px; }
+    /* Tombol absen di tengah, mudah dijangkau jempol; jam di bawahnya dua kolom */
+    .absen-grid { grid-template-columns: 1fr; gap: 16px; }
+    .absen-aksi-teks small { display: block; }
+    .absen-blob { width: 112px; height: 112px; }
+    .absen-blob .icon { width: 50px; height: 50px; }
+    .absen-waktu { grid-template-columns: 1fr 1fr; }
+    .absen-waktu-kolom + .absen-waktu-kolom { border-top: 0; border-left: 1px solid var(--line); }
+    .konfirmasi-isi { left: 50%; transform: translateX(-50%); }
 
     .login-form h1 { font-size: 24px; }
     .login-note { max-width: none; }

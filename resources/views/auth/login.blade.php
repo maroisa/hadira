@@ -1,33 +1,36 @@
 @extends('layouts.base')
-@section('title', 'Masuk — Hadira')
+@section('title', 'Masuk · Hadira')
 
 @php
     $peranAktif = old('peran', $peran ?? 'karyawan');
-    $emailDefault = $peranAktif === 'admin' ? 'admin@hadira.id' : 'ayu.lestari@hadira.id';
-    $tampilSandi = $lihatSandi ?? false;
+    // Akun demo selalu ditampilkan & diisikan otomatis supaya tim mudah mencoba aplikasi.
+    // Hapus bagian ini sebelum aplikasi dipakai sungguhan.
+    $modeDemo = true;
+    $emailDemo = $peranAktif === 'admin' ? 'admin@hadira.id' : 'ayu.lestari@hadira.id';
+    $sandiDemo = 'password123';
 @endphp
 
 @section('body')
 <div class="login">
     <section class="login-hero">
         <div class="brand">
-            <img src="{{ asset('images/logo.svg') }}" alt="Hadira">
-            <span class="brand-text"><span class="brand-name">Hadira</span><span class="brand-sub">ATTENDANCE</span></span>
+            <x-logo />
+            <span class="brand-text"><span class="brand-name">Hadira</span><span class="brand-sub">ABSENSI</span></span>
         </div>
 
-        <div class="eyebrow">Hadir untuk hari yang lebih baik</div>
-        <h1>Absensi lebih mudah,<br>kerja lebih produktif.</h1>
-        <p class="lead">Mulai hari dengan satu langkah sederhana. Catat kehadiran, pantau aktivitas, dan fokus pada hal yang berarti.</p>
+        <div class="eyebrow">Sistem absensi karyawan</div>
+        <h1>Absen masuk, pulang,<br>dan izin di satu aplikasi.</h1>
+        <p class="lead">Kehadiran tercatat beserta lokasinya. Izin, sakit, dan cuti diajukan lewat aplikasi dan disetujui admin.</p>
 
         {{-- Ilustrasi + badge dibungkus supaya ukurannya ikut tinggi layar dan tidak menutupi teks --}}
         <div class="login-art">
             <img class="login-illu" src="{{ asset('images/login-illustration.png') }}" alt="">
             <div class="login-badge">
                 <span class="tick"><x-icon name="check" :size="17" :stroke="2.4" /></span>
-                <div><strong>Hadir tepat waktu!</strong><small>Langkah kecil, dampak besar.</small></div>
+                <div><strong>Absen masuk tercatat</strong><small>07.52 WIB · Kantor Pusat</small></div>
             </div>
         </div>
-        <p class="login-slogan">Hadir hari ini. Langkah hebat esok hari.</p>
+        <p class="login-slogan">Kantor Pusat · Kartasura, Sukoharjo</p>
     </section>
 
     <section class="login-main">
@@ -38,8 +41,8 @@
 
         {{-- Logo untuk layar kecil (panel kiri disembunyikan di bawah 1200px) --}}
         <div class="brand login-mobile-brand">
-            <img src="{{ asset('images/logo.svg') }}" alt="Hadira">
-            <span class="brand-text"><span class="brand-name">Hadira</span><span class="brand-sub">ATTENDANCE</span></span>
+            <x-logo />
+            <span class="brand-text"><span class="brand-name">Hadira</span><span class="brand-sub">ABSENSI</span></span>
         </div>
 
         <form class="login-form" action="{{ route('login.store') }}" method="POST">
@@ -57,7 +60,7 @@
             @elseif (($bantuan ?? null) === 'sandi')
                 <div class="alert alert-info" style="margin-top:18px" role="status">
                     <x-icon name="help" :size="18" />
-                    <div>Untuk reset kata sandi akun kantor, hubungi HR. Akun demo memakai sandi <strong>password123</strong>.</div>
+                    <div>Untuk mengatur ulang kata sandi akun kantor, hubungi HR di <strong>hr@hadira.id</strong>.</div>
                 </div>
             @endif
 
@@ -81,18 +84,21 @@
                 <label for="email">Email kantor</label>
                 <div class="control">
                     <x-icon name="mail" :size="18" />
-                    <input id="email" name="email" type="email" value="{{ old('email', $emailDefault) }}" autocomplete="email" required>
+                    <input id="email" name="email" type="email" value="{{ old('email', $modeDemo ? $emailDemo : '') }}" placeholder="nama@hadira.id" autocomplete="email" required>
                 </div>
             </div>
 
             <div class="field">
                 <label for="password">Kata sandi</label>
-                <div class="control">
+                {{-- Tombol mata tanpa JavaScript: checkbox mengubah tampilan sandi lewat CSS, ketikan tidak hilang --}}
+                <div class="control control-sandi">
                     <x-icon name="lock" :size="18" />
-                    <input id="password" name="password" type="{{ $tampilSandi ? 'text' : 'password' }}" value="password123" autocomplete="current-password" required>
-                    <a href="{{ route('login', ['peran' => $peranAktif, 'lihat_sandi' => $tampilSandi ? 0 : 1]) }}" class="toggle-eye" aria-label="{{ $tampilSandi ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi' }}">
-                        <x-icon :name="$tampilSandi ? 'eye' : 'eye-off'" :size="18" />
-                    </a>
+                    <input id="password" name="password" type="text" class="input-sandi" @if ($modeDemo) value="{{ $sandiDemo }}" @endif autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="Masukkan kata sandi" required>
+                    <input id="lihat-sandi" type="checkbox" class="toggle-sandi">
+                    <label for="lihat-sandi" class="toggle-eye" title="Tampilkan atau sembunyikan kata sandi">
+                        <span class="saat-tersembunyi"><x-icon name="eye-off" :size="18" /><span class="sr-only">Tampilkan kata sandi</span></span>
+                        <span class="saat-terlihat"><x-icon name="eye" :size="18" /><span class="sr-only">Sembunyikan kata sandi</span></span>
+                    </label>
                 </div>
             </div>
 
@@ -115,12 +121,14 @@
                 </a>
             @endif
 
-            <p class="login-note">
-                Akun contoh — Karyawan: <strong>ayu.lestari@hadira.id</strong> · Admin: <strong>admin@hadira.id</strong> · Sandi: <strong>password123</strong>
-            </p>
+            @if ($modeDemo)
+                <p class="login-note">
+                    Akun demo. Karyawan: <strong>ayu.lestari@hadira.id</strong> · Admin: <strong>admin@hadira.id</strong> · Sandi: <strong>{{ $sandiDemo }}</strong>
+                </p>
+            @endif
         </form>
 
-        <p class="login-copy">© {{ now()->year }} Hadira · Kebijakan Privasi</p>
+        <p class="login-copy">© {{ now()->year }} Hadira</p>
     </section>
 </div>
 @endsection

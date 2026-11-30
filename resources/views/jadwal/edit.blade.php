@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Ubah Jadwal Kerja — Hadira')
+@section('title', 'Ubah Jadwal Kerja · Hadira')
 @section('heading', 'Ubah Jadwal Kerja')
 @section('subheading', 'Perbarui jam kerja untuk ' . $jadwal->nama . '.')
 

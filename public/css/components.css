@@ -1,5 +1,6 @@
 /* Komponen bersama: kartu, statistik, badge, tabel, form, paginasi. */
 .card { background: #fff; border-radius: var(--radius-card); padding: 24px; box-shadow: var(--shadow-card); }
+.card-accent { border: 1px solid #CBE4E8; }
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
 .card-head h2 { font-size: 16px; font-weight: 600; line-height: 1.3; }
 .card-head p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
@@ -12,11 +13,14 @@
 /* Statistik */
 .stats { display: grid; gap: 16px; grid-template-columns: repeat(4, 1fr); }
 .stats.cols-3 { grid-template-columns: repeat(3, 1fr); }
-.stat { padding: 20px 22px 20px; }
+.stat { padding: 20px 22px 20px; transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base); }
+.stat:hover { transform: translateY(-2px); box-shadow: 0 8px 22px #1e2a3210; }
+.stat-note { display: block; margin-top: 4px; font-size: 11.5px; color: var(--amber); }
 .stat-top { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--text-body); }
 .stat-num { margin-top: 8px; font: 700 32px/1.25 var(--font-head); color: var(--text-strong); letter-spacing: -0.02em; }
 .stat-num small { font: 400 13px var(--font-ui); color: var(--text-muted); letter-spacing: 0; margin-left: 4px; }
-.stat-bar { width: 28px; height: 3px; border-radius: 3px; margin-top: 10px; }
+.stat-bar { width: 28px; height: 3px; border-radius: 3px; margin-top: 10px; transition: width var(--dur-base) var(--ease-out); }
+.stat:hover .stat-bar { width: 40px; }
 .c-green { color: var(--green); } .bg-green { background: var(--green); }
 .c-amber { color: var(--orange-500); } .bg-amber { background: var(--orange-500); }
 .c-blue  { color: var(--blue); }  .bg-blue  { background: var(--blue); }
@@ -30,6 +34,26 @@
 .badge-izin { background: var(--blue-bg); color: var(--blue); }
 .badge-sakit { background: #F3ECFA; color: #7C4DB8; }
 .badge-nonaktif { background: var(--bg); color: var(--text-body); }
+.badge-cuti { background: #E6F5F3; color: #1F7A70; }
+.badge-ditolak { background: #FDF0F0; color: #B83232; }
+.badge-izin, .badge-sakit, .badge-cuti { white-space: nowrap; }
+
+.cell-sub { display: block; margin-top: 2px; font-size: 11.5px; color: var(--text-muted); line-height: 1.35; }
+.cell-wrap { white-space: normal; line-height: 1.45; padding-top: 10px !important; padding-bottom: 10px !important; }
+.text-warn { color: var(--amber); font-weight: 600; font-size: 12.5px; }
+.col-aksi { width: 120px; }
+.pill-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #fff; color: var(--orange-600); font-size: 11.5px; font-weight: 700; }
+
+/* Tab segmen (status pengajuan) */
+.seg-tabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 18px; border-radius: 12px; background: var(--bg); max-width: 100%; overflow-x: auto; }
+.seg-tabs a { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 9px; font-size: 13.5px; font-weight: 500; color: var(--text-body); white-space: nowrap; transition: background var(--dur-fast), color var(--dur-fast); }
+.seg-tabs a:hover { color: var(--teal-700); }
+.seg-tabs a.active { background: #fff; color: var(--teal-700); font-weight: 600; box-shadow: 0 1px 4px #1e2a3214; }
+.seg-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 11.5px; background: #fff; color: var(--text-muted); }
+.seg-tabs a.active .seg-count { background: var(--teal-50); color: var(--teal-700); }
+
+.approve-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.approve-actions .popover-panel { width: 260px; }
 
 .btn-danger { background: #D64545; color: #fff; }
 .btn-danger:hover { background: #B83232; }
@@ -37,6 +61,7 @@
 
 /* Alert & Umpan Balik Server */
 .alert {
+    animation: muncul-turun var(--dur-base) var(--ease-out) both;
     display: flex; align-items: flex-start; gap: 12px;
     padding: 14px 18px; border-radius: var(--radius-md); margin-bottom: 20px;
     font-size: 13.5px; line-height: 1.5; border: 1px solid transparent;
@@ -45,6 +70,10 @@
 .alert-success { background: var(--green-bg); color: #1B6B46; border-color: #BFE6D0; }
 .alert-error { background: #FDF0F0; color: #A62B2B; border-color: #F5CACA; }
 .alert-info { background: var(--teal-50); color: var(--teal-900); border-color: #CBE4E8; }
+.alert-warning { background: var(--amber-bg); color: #8A4D12; border-color: #F6D6B0; }
+.lokasi-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.lokasi-peta { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 600; color: var(--teal-700); }
+.lokasi-peta:hover { text-decoration: underline; }
 
 .field-error { display: block; margin-top: 6px; font-size: 12px; color: #C53030; }
 .empty-state { text-align: center; padding: 36px 20px; color: var(--text-muted); }
@@ -55,6 +84,7 @@
 .popover-wrap { position: relative; }
 .popover-wrap > summary { list-style: none; cursor: pointer; }
 .popover-wrap > summary::-webkit-details-marker { display: none; }
+.popover-wrap[open] > .popover-panel { animation: muncul-turun var(--dur-fast) var(--ease-out) both; }
 .popover-panel {
     position: absolute; right: 0; top: calc(100% + 10px); z-index: 30;
     width: 300px; padding: 16px 18px; border-radius: 16px;
@@ -73,7 +103,8 @@
 }
 .table thead th:first-child { border-radius: 10px 0 0 10px; }
 .table thead th:last-child { border-radius: 0 10px 10px 0; }
-.table tbody td { height: 55px; padding: 0 16px; font-size: 13px; color: var(--text-body); border-bottom: 1px solid var(--line); }
+.table tbody td { height: 55px; padding: 0 16px; font-size: 13px; color: var(--text-body); border-bottom: 1px solid var(--line); transition: background var(--dur-fast); }
+.table tbody tr:hover td { background: #FAFBFC; }
 .table.tall tbody td { height: 65px; }
 .table.row54 tbody td { height: 54px; }
 .table .num { color: var(--text-body); }
@@ -82,7 +113,8 @@
 .person .avatar { width: 38px; height: 38px; }
 .person strong { display: block; font-size: 13.5px; font-weight: 600; color: var(--text-strong); line-height: 1.3; }
 .person small { display: block; font-size: 11.5px; color: var(--text-muted); line-height: 1.3; }
-.row-actions { display: flex; align-items: center; gap: 12px; }
+.row-actions { display: flex; align-items: center; gap: 6px; }
+.row-actions form { display: contents; }
 .row-actions .edit { color: var(--teal-700); }
 .row-actions .more { color: var(--text-muted); }
 
@@ -113,6 +145,7 @@
 /* Form */
 .field label { display: block; font-size: 13.5px; font-weight: 500; color: var(--text-strong); margin-bottom: 8px; }
 .control {
+    transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
     position: relative; display: flex; align-items: center; gap: 10px;
     height: 48px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--radius-md);
     background: #fff; color: var(--text-body);
@@ -137,3 +170,89 @@
 .error-code { font: 700 48px/1 var(--font-head); color: var(--teal-700); letter-spacing: -0.02em; }
 .error-card h1 { margin-top: 12px; font-size: 22px; }
 .error-text { margin: 8px 0 24px; font-size: 14px; color: var(--text-body); }
+
+/* Tombol mata kata sandi tanpa JavaScript (Chrome, Edge, Safari, Firefox 114+) */
+.control-sandi .input-sandi { -webkit-text-security: disc; }
+.control-sandi:has(.toggle-sandi:checked) .input-sandi { -webkit-text-security: none; }
+.toggle-sandi { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.control-sandi .toggle-eye { cursor: pointer; width: 32px; height: 32px; margin-right: -6px; border-radius: 8px; display: grid; place-items: center; }
+.control-sandi .toggle-eye:hover { background: var(--bg); color: var(--teal-700); }
+.toggle-sandi:focus-visible + .toggle-eye { outline: 3px solid #116B7840; outline-offset: 2px; }
+.control-sandi .saat-terlihat { display: none; }
+.control-sandi:has(.toggle-sandi:checked) .saat-terlihat { display: grid; }
+.control-sandi:has(.toggle-sandi:checked) .saat-tersembunyi { display: none; }
+
+/* ===== Animasi =====
+   Hanya opacity & transform (ringan, tidak memicu layout ulang).
+   Pengguna yang mengaktifkan "kurangi gerakan" tetap mendapat efek pudar tanpa pergeseran. */
+@keyframes muncul-naik { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes muncul-turun { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes pudar { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kilau { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(260%) skewX(-18deg); } }
+
+/* Judul & isi halaman masuk berurutan */
+.page-head > div:not(.head-actions) { animation: muncul-turun .45s var(--ease-out) both; }
+.head-actions { animation: pudar .5s .1s var(--ease-out) both; }
+.page-body > * { animation: muncul-naik .5s var(--ease-out) both; }
+.page-body > :nth-child(2) { animation-delay: .08s; }
+.page-body > :nth-child(3) { animation-delay: .16s; }
+.page-body > :nth-child(4) { animation-delay: .22s; }
+.page-body > :nth-child(n+5) { animation-delay: .28s; }
+
+/* Kartu statistik muncul satu per satu */
+.stats > .stat { animation: muncul-naik .5s var(--ease-out) both; }
+.stats > .stat:nth-child(1) { animation-delay: .1s; }
+.stats > .stat:nth-child(2) { animation-delay: .17s; }
+.stats > .stat:nth-child(3) { animation-delay: .24s; }
+.stats > .stat:nth-child(4) { animation-delay: .31s; }
+
+/* Baris tabel mengalir masuk (10 baris pertama saja supaya tetap ringan) */
+.table tbody tr { animation: pudar .4s var(--ease-out) both; }
+.table tbody tr:nth-child(1) { animation-delay: .18s; }
+.table tbody tr:nth-child(2) { animation-delay: .22s; }
+.table tbody tr:nth-child(3) { animation-delay: .26s; }
+.table tbody tr:nth-child(4) { animation-delay: .30s; }
+.table tbody tr:nth-child(5) { animation-delay: .34s; }
+.table tbody tr:nth-child(6) { animation-delay: .38s; }
+.table tbody tr:nth-child(7) { animation-delay: .42s; }
+.table tbody tr:nth-child(8) { animation-delay: .46s; }
+.table tbody tr:nth-child(9) { animation-delay: .50s; }
+.table tbody tr:nth-child(n+10) { animation-delay: .54s; }
+
+/* Kartu terangkat sedikit saat disorot */
+.card { transition: box-shadow var(--dur-base), transform var(--dur-base) var(--ease-out); }
+.summary-layout > .card:hover, .status-card:hover { box-shadow: 0 10px 28px #1e2a3212; }
+
+/* Kilau tipis yang lewat di tombol utama saat disorot */
+.btn-primary { position: relative; overflow: hidden; }
+.btn-primary::after {
+    content: ''; position: absolute; inset: 0 auto 0 0; width: 40%;
+    background: linear-gradient(90deg, transparent, #ffffff40, transparent);
+    transform: translateX(-120%) skewX(-18deg); pointer-events: none;
+}
+.btn-primary:hover::after { animation: kilau .7s var(--ease-out); }
+
+/* Lencana status memudar masuk */
+.badge { animation: pudar .5s .2s var(--ease-out) both; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01ms !important; }
+    /* gerakan diganti pudar saja */
+    .page-head > div:not(.head-actions), .page-body > *, .stats > .stat,
+    .alert, .popover-wrap[open] > .popover-panel { animation-name: pudar !important; }
+    .btn-primary:hover::after { animation: none; }
+    .chart-bar { animation: none; }
+}
+
+/* Logo Hadira: satu-satunya animasi yang berulang terus (siklus 3,2 detik).
+   Kilap kaca menyapu kotak, lalu titik kepala berdenyut lembut seperti sinyal "hadir". */
+.logo-hadira { overflow: visible; filter: drop-shadow(0 2px 6px #0b525d26); }
+.logo-hadira .logo-sapuan { animation: logo-sapu 3.2s cubic-bezier(.45,0,.2,1) infinite; }
+.logo-hadira .logo-denyut { transform-box: fill-box; transform-origin: center; animation: logo-denyut 3.2s ease-out infinite; }
+.logo-hadira .logo-kepala { transform-box: fill-box; transform-origin: center; animation: logo-kepala 3.2s ease-in-out infinite; }
+@keyframes logo-sapu { 0%, 35% { transform: translateX(-70px); } 75%, 100% { transform: translateX(70px); } }
+@keyframes logo-denyut { 0%, 50% { transform: scale(1); opacity: .55; } 90%, 100% { transform: scale(2.6); opacity: 0; } }
+@keyframes logo-kepala { 0%, 45%, 100% { transform: scale(1); } 55% { transform: scale(1.18); } 65% { transform: scale(1); } }
+
+/* Logo sengaja tetap beranimasi walau pengaturan "kurangi gerakan" aktif:
+   geraknya kecil, di tempat, dan menjadi identitas aplikasi. */

@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Tugaskan Jadwal — Hadira')
+@section('title', 'Tugaskan Jadwal · Hadira')
 @section('heading', 'Tugaskan Jadwal Karyawan')
 @section('subheading', 'Pilih satu atau beberapa karyawan untuk dijadwalkan sekaligus.')
 
@@ -16,13 +16,13 @@
         <div class="field">
             <label for="tanggal">Tanggal mulai</label>
             <div class="control">
-                <input id="tanggal" type="date" name="tanggal" value="{{ old('tanggal', today()->toDateString()) }}" required>
+                <input id="tanggal" type="date" name="tanggal" value="{{ old('tanggal', today()->toDateString()) }}" min="{{ today()->toDateString() }}" required>
             </div>
         </div>
         <div class="field">
             <label for="tanggal_selesai">Tanggal selesai (opsional, maks. 31 hari)</label>
             <div class="control">
-                <input id="tanggal_selesai" type="date" name="tanggal_selesai" value="{{ old('tanggal_selesai') }}">
+                <input id="tanggal_selesai" type="date" name="tanggal_selesai" value="{{ old('tanggal_selesai') }}" min="{{ today()->toDateString() }}">
             </div>
         </div>
         <div class="field">

@@ -10,6 +10,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class PenjadwalanPengguna extends Model
 {
+    /**
+     * Status jadwal yang berarti karyawan memang tidak masuk (hasil pengajuan yang disetujui).
+     */
+    public const STATUS_TIDAK_HADIR = ['Izin', 'Sakit', 'Cuti'];
+
     public $timestamps = false;
 
     protected $table = 'penjadwalan_penggunas';
@@ -66,12 +71,8 @@ class PenjadwalanPengguna extends Model
         return Attribute::get(function (): string {
             $namaStatus = $this->status?->nama ?? '';
 
-            if ($namaStatus === 'Izin') {
-                return 'Izin';
-            }
-
-            if ($namaStatus === 'Sakit') {
-                return 'Sakit';
+            if (in_array($namaStatus, self::STATUS_TIDAK_HADIR, true)) {
+                return $namaStatus;
             }
 
             if ($this->kehadiran !== null) {
@@ -93,13 +94,49 @@ class PenjadwalanPengguna extends Model
             'Terlambat' => 'badge-terlambat',
             'Izin' => 'badge-izin',
             'Sakit' => 'badge-sakit',
+            'Cuti' => 'badge-cuti',
             default => 'badge-nonaktif',
         });
+    }
+
+    /**
+     * Jadwal yang sudah punya absen masuk dikunci: tidak boleh diubah atau dihapus siapa pun.
+     */
+    protected function terkunci(): Attribute
+    {
+        return Attribute::get(fn (): bool => $this->kehadiran !== null);
+    }
+
+    /**
+     * Jadwal hari lampau tanpa absen hanya boleh diubah menjadi Izin, Sakit, atau Cuti.
+     */
+    protected function sudahLewat(): Attribute
+    {
+        return Attribute::get(fn (): bool => $this->tanggal !== null && $this->tanggal->isPast() && ! $this->tanggal->isToday());
+    }
+
+    protected function bisaDihapus(): Attribute
+    {
+        return Attribute::get(fn (): bool => ! $this->terkunci && ! $this->sudah_lewat);
+    }
+
+    /**
+     * Sudah absen masuk, tetapi hari sudah berganti tanpa absen pulang.
+     */
+    protected function lupaAbsenPulang(): Attribute
+    {
+        return Attribute::get(fn (): bool => $this->kehadiran !== null
+            && $this->kehadiran->waktu_keluar === null
+            && $this->sudah_lewat);
     }
 
     protected function keterangan(): Attribute
     {
         return Attribute::get(function (): string {
+            if ($this->lupa_absen_pulang) {
+                return 'Tidak absen pulang';
+            }
+
             if (! empty($this->kehadiran?->catatan)) {
                 return $this->kehadiran->catatan;
             }

@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Profil Pengguna — Hadira')
+@section('title', 'Profil Pengguna · Hadira')
 @section('heading', 'Profil Pengguna')
 @section('subheading', 'Kelola informasi pribadi dan keamanan akun kamu.')
 
@@ -91,7 +91,7 @@
                 <div class="field full">
                     <label for="alamat">Alamat tempat tinggal</label>
                     <div class="control">
-                        <input id="alamat" type="text" name="alamat" value="{{ old('alamat', $pengguna->alamat) }}" placeholder="Contoh: Jl. Melati No. 24, Jakarta Selatan">
+                        <input id="alamat" type="text" name="alamat" value="{{ old('alamat', $pengguna->alamat) }}" placeholder="Contoh: Jl. Melati No. 24, Kartasura">
                     </div>
                 </div>
             </div>

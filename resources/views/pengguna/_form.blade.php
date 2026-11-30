@@ -43,17 +43,11 @@
     </div>
 
     <div class="field">
-        <label for="jabatan_id">Peran sistem</label>
-        <div class="control">
-            <select id="jabatan_id" name="jabatan_id" required>
-                @foreach ($jabatans as $jabatan)
-                    <option value="{{ $jabatan->id }}" @selected((int) old('jabatan_id', $pengguna->jabatan_id ?? 3) === $jabatan->id)>
-                        {{ $jabatan->label }}
-                    </option>
-                @endforeach
-            </select>
-            <x-icon name="chevron-down" :size="16" />
+        <label>Peran sistem</label>
+        <div class="control readonly">
+            <input type="text" value="Karyawan" readonly aria-describedby="info-peran">
         </div>
+        <small id="info-peran" class="muted" style="display:block;margin-top:6px;font-size:12px">Akun admin tidak dapat dibuat dari halaman ini.</small>
     </div>
 
     <div class="field">

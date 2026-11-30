@@ -34,6 +34,11 @@
     --font-head: 'Sora', 'Outfit', system-ui, sans-serif;
 
     /* Ukuran layout */
-    --sidebar-w: 248px;
-    --page-pad-x: 40px;
+    --sidebar-w: 224px;
+    --page-pad-x: 36px;
+
+    /* Gerak: singkat, melambat saat datang */
+    --ease-out: cubic-bezier(.22, .61, .36, 1);
+    --dur-fast: .15s;
+    --dur-base: .24s;
 }

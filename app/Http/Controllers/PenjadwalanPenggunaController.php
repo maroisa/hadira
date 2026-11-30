@@ -52,10 +52,13 @@ class PenjadwalanPenggunaController extends Controller
             'pengguna_id' => ['required', 'array', 'min:1'],
             'pengguna_id.*' => ['integer', 'exists:penggunas,id'],
             'jadwal_id' => ['required', 'exists:jadwals,id'],
-            'status_id' => ['required', 'exists:status_jadwals,id'],
-            'tanggal' => ['required', 'date'],
+            'status_id' => ['required', Rule::exists('status_jadwals', 'id')->whereNot('nama', 'Cuti')],
+            'tanggal' => ['required', 'date', 'after_or_equal:today'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal'],
             'catatan' => ['nullable', 'string', 'max:255'],
+        ], [
+            'tanggal.after_or_equal' => 'Jadwal hanya dapat dibuat untuk hari ini atau tanggal mendatang.',
+            'status_id.exists' => 'Cuti hanya dapat dicatat melalui menu Pengajuan Izin agar jatah cuti terpotong.',
         ]);
 
         $periode = CarbonPeriod::create($data['tanggal'], $data['tanggal_selesai'] ?? $data['tanggal']);
@@ -103,34 +106,62 @@ class PenjadwalanPenggunaController extends Controller
         return redirect()->route('penjadwalan.index')->with('success', $pesan);
     }
 
-    public function edit(PenjadwalanPengguna $penjadwalan): View
+    public function edit(PenjadwalanPengguna $penjadwalan): View|RedirectResponse
     {
-        $penjadwalan->load('pengguna.jabatan');
+        $penjadwalan->load(['pengguna.jabatan', 'kehadiran', 'jadwal']);
+
+        if ($penjadwalan->terkunci) {
+            return redirect()->route('penjadwalan.index')->withErrors([
+                'penjadwalan' => 'Jadwal ini terkunci karena karyawan sudah melakukan absensi.',
+            ]);
+        }
 
         return view('penjadwalan.edit', $this->pilihan() + compact('penjadwalan'));
     }
 
     public function update(Request $request, PenjadwalanPengguna $penjadwalan): RedirectResponse
     {
+        $penjadwalan->loadMissing('kehadiran');
+
+        if ($penjadwalan->terkunci) {
+            return redirect()->route('penjadwalan.index')->withErrors([
+                'penjadwalan' => 'Jadwal ini terkunci karena karyawan sudah melakukan absensi.',
+            ]);
+        }
+
+        // Hari lampau tanpa absen: hanya boleh dicatat sebagai Izin, Sakit, atau Cuti.
+        if ($penjadwalan->sudah_lewat) {
+            $data = $request->validate([
+                'status_id' => ['required', Rule::exists('status_jadwals', 'id')->whereIn('nama', ['Izin', 'Sakit'])],
+                'catatan' => ['required', 'string', 'max:255'],
+            ], [
+                'status_id.exists' => 'Hari yang sudah lewat hanya dapat dicatat sebagai Izin atau Sakit. Cuti diajukan karyawan lewat menu pengajuan.',
+                'catatan.required' => 'Tuliskan dasar perubahan (mis. nomor surat dokter).',
+            ]);
+
+            $penjadwalan->update($data);
+
+            return redirect()->route('penjadwalan.index')
+                ->with('success', 'Keterangan ketidakhadiran berhasil dicatat.');
+        }
+
         $data = $request->validate([
             'jadwal_id' => ['required', 'exists:jadwals,id'],
-            'status_id' => ['required', 'exists:status_jadwals,id'],
+            'status_id' => ['required', Rule::exists('status_jadwals', 'id')->whereNot('nama', 'Cuti')],
             'tanggal' => [
                 'required',
                 'date',
+                'after_or_equal:today',
                 Rule::unique('penjadwalan_penggunas', 'tanggal')
                     ->where('pengguna_id', $penjadwalan->pengguna_id)
                     ->ignore($penjadwalan->id),
             ],
             'catatan' => ['nullable', 'string', 'max:255'],
+        ], [
+            'tanggal.after_or_equal' => 'Tanggal jadwal tidak boleh dipindah ke hari yang sudah lewat.',
+            'tanggal.unique' => 'Karyawan sudah memiliki jadwal pada tanggal tersebut.',
+            'status_id.exists' => 'Cuti hanya dapat dicatat melalui menu Pengajuan Izin agar jatah cuti terpotong.',
         ]);
-
-        if ($penjadwalan->kehadiran()->exists()
-            && $data['tanggal'] !== $penjadwalan->tanggal->toDateString()) {
-            return back()->withInput()->withErrors([
-                'tanggal' => 'Tanggal tidak dapat diubah karena karyawan sudah melakukan absensi.',
-            ]);
-        }
 
         $penjadwalan->update($data);
 
@@ -140,9 +171,11 @@ class PenjadwalanPenggunaController extends Controller
 
     public function destroy(PenjadwalanPengguna $penjadwalan): RedirectResponse
     {
-        if ($penjadwalan->kehadiran()->exists()) {
+        $penjadwalan->loadMissing('kehadiran');
+
+        if (! $penjadwalan->bisa_dihapus) {
             return back()->withErrors([
-                'penjadwalan' => 'Jadwal ini sudah memiliki data kehadiran, sehingga tidak dapat dihapus.',
+                'penjadwalan' => 'Jadwal yang sudah diabsen atau sudah lewat tidak dapat dihapus agar riwayat tetap utuh.',
             ]);
         }
 
@@ -174,11 +207,11 @@ class PenjadwalanPenggunaController extends Controller
             'penggunas' => Pengguna::query()
                 ->with('jabatan')
                 ->where('aktif', true)
-                ->whereHas('jabatan', fn ($q) => $q->where('nama', 'karyawan'))
+                ->karyawan()
                 ->orderBy('nama')
                 ->get(),
             'jadwals' => Jadwal::query()->orderBy('jam_masuk')->get(),
-            'statuses' => StatusJadwal::query()->orderBy('id')->get(),
+            'statuses' => StatusJadwal::query()->where('nama', '!=', 'Cuti')->orderBy('id')->get(),
         ];
     }
 }

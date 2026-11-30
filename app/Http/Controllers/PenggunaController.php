@@ -23,35 +23,35 @@ class PenggunaController extends Controller
             ->withQueryString();
 
         $statistik = [
-            'total' => Pengguna::query()->count(),
-            'aktif' => Pengguna::query()->where('aktif', true)->count(),
-            'nonaktif' => Pengguna::query()->where('aktif', false)->count(),
+            'total' => Pengguna::query()->karyawan()->count(),
+            'aktif' => Pengguna::query()->karyawan()->where('aktif', true)->count(),
+            'nonaktif' => Pengguna::query()->karyawan()->where('aktif', false)->count(),
         ];
 
         $departemens = Pengguna::query()
+            ->karyawan()
             ->whereNotNull('departemen')
             ->where('departemen', '!=', '')
             ->distinct()
             ->orderBy('departemen')
             ->pluck('departemen');
 
-        $jabatans = Jabatan::query()->orderBy('id')->get();
-
         $konfirmasiHapus = $request->filled('hapus')
-            ? Pengguna::query()->with('jabatan')->find($request->integer('hapus'))
+            ? Pengguna::query()->karyawan()->with('jabatan')->find($request->integer('hapus'))
             : null;
 
         return view('pengguna.index', compact(
             'penggunas',
             'statistik',
             'departemens',
-            'jabatans',
             'konfirmasiHapus',
         ));
     }
 
     public function show(Pengguna $pengguna): View
     {
+        $this->pastikanKaryawan($pengguna);
+
         $pengguna->load('jabatan')->loadCount('penjadwalan');
 
         $riwayatTerbaru = $pengguna->penjadwalan()
@@ -66,10 +66,9 @@ class PenggunaController extends Controller
 
     public function create(): View
     {
-        $jabatans = Jabatan::query()->orderBy('id')->get();
         $departemens = $this->daftarDepartemen();
 
-        return view('pengguna.create', compact('jabatans', 'departemens'));
+        return view('pengguna.create', compact('departemens'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -78,6 +77,8 @@ class PenggunaController extends Controller
 
         $data['password'] = Hash::make($data['password']);
         $data['aktif'] = $request->boolean('aktif', true);
+        // Admin hanya dapat membuat akun karyawan. Akun admin/manager dibuat lewat seeder atau database.
+        $data['jabatan_id'] = $this->idJabatanKaryawan();
 
         Pengguna::query()->create($data);
 
@@ -87,23 +88,19 @@ class PenggunaController extends Controller
 
     public function edit(Pengguna $pengguna): View
     {
+        $this->pastikanKaryawan($pengguna);
+
         $pengguna->load('jabatan');
-        $jabatans = Jabatan::query()->orderBy('id')->get();
         $departemens = $this->daftarDepartemen();
 
-        return view('pengguna.edit', compact('pengguna', 'jabatans', 'departemens'));
+        return view('pengguna.edit', compact('pengguna', 'departemens'));
     }
 
     public function update(Request $request, Pengguna $pengguna): RedirectResponse
     {
-        $data = $request->validate($this->aturan($pengguna));
+        $this->pastikanKaryawan($pengguna);
 
-        if ($pengguna->is($request->user())
-            && ((int) $data['jabatan_id'] !== (int) $pengguna->jabatan_id || ! $request->boolean('aktif'))) {
-            return back()->withInput()->withErrors([
-                'jabatan_id' => 'Anda tidak dapat mengubah peran atau menonaktifkan akun Anda sendiri.',
-            ]);
-        }
+        $data = $request->validate($this->aturan($pengguna));
 
         if (! empty($data['password'])) {
             $data['password'] = Hash::make($data['password']);
@@ -118,13 +115,11 @@ class PenggunaController extends Controller
             ->with('success', 'Data karyawan berhasil diperbarui.');
     }
 
-    public function destroy(Request $request, Pengguna $pengguna): RedirectResponse
+    public function destroy(Pengguna $pengguna): RedirectResponse
     {
-        if ($pengguna->is($request->user())) {
-            return back()->withErrors(['pengguna' => 'Anda tidak dapat menghapus akun Anda sendiri.']);
-        }
+        $this->pastikanKaryawan($pengguna);
 
-        if ($pengguna->penjadwalan()->exists()) {
+        if ($pengguna->penjadwalan()->exists() || $pengguna->pengajuanIzin()->exists()) {
             return back()->withErrors([
                 'pengguna' => 'Karyawan sudah memiliki riwayat jadwal/kehadiran. Nonaktifkan akunnya agar riwayat tetap terjaga.',
             ]);
@@ -147,7 +142,7 @@ class PenggunaController extends Controller
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
 
-            fputcsv($out, ['ID Karyawan', 'Nama', 'Email', 'Telepon', 'Departemen', 'Jabatan', 'Peran', 'Status'], ',', '"', '\\');
+            fputcsv($out, ['ID Karyawan', 'Nama', 'Email', 'Telepon', 'Departemen', 'Jabatan', 'Status'], ',', '"', '\\');
 
             foreach ($daftar as $p) {
                 fputcsv($out, [
@@ -157,7 +152,6 @@ class PenggunaController extends Controller
                     $this->amankanCsv($p->telepon),
                     $this->amankanCsv($p->label_departemen),
                     $this->amankanCsv($p->label_posisi),
-                    ucfirst($p->jabatan->nama),
                     $p->aktif ? 'Aktif' : 'Nonaktif',
                 ], ',', '"', '\\');
             }
@@ -174,6 +168,7 @@ class PenggunaController extends Controller
     private function kueriFilter(Request $request): Builder
     {
         return Pengguna::query()
+            ->karyawan()
             ->with('jabatan')
             ->when($request->q, fn (Builder $query, string $cari): Builder => $query->where(
                 fn (Builder $w): Builder => $w
@@ -181,7 +176,6 @@ class PenggunaController extends Controller
                     ->orWhere('email', 'like', "%{$cari}%")
             ))
             ->when($request->departemen, fn (Builder $query, string $dept): Builder => $query->where('departemen', $dept))
-            ->when($request->jabatan_id, fn (Builder $query, mixed $id): Builder => $query->where('jabatan_id', $id))
             ->when($request->filled('aktif') && $request->input('aktif') !== '', fn (Builder $query): Builder => $query->where('aktif', $request->boolean('aktif')));
     }
 
@@ -215,9 +209,21 @@ class PenggunaController extends Controller
             'password' => $pengguna !== null
                 ? ['nullable', 'string', 'min:8', 'confirmed']
                 : ['required', 'string', 'min:8', 'confirmed'],
-            'jabatan_id' => ['required', 'exists:jabatans,id'],
             'aktif' => ['nullable', 'boolean'],
         ];
+    }
+
+    /**
+     * Halaman Kelola Karyawan hanya untuk akun berperan karyawan.
+     */
+    private function pastikanKaryawan(Pengguna $pengguna): void
+    {
+        abort_if($pengguna->adalahAdmin(), 404);
+    }
+
+    private function idJabatanKaryawan(): int
+    {
+        return (int) Jabatan::query()->firstOrCreate(['nama' => 'karyawan'])->id;
     }
 
     private function amankanCsv(string $nilai): string

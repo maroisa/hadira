@@ -3,6 +3,7 @@
 use App\Models\Jabatan;
 use App\Models\Jadwal;
 use App\Models\Kehadiran;
+use App\Models\PengajuanIzin;
 use App\Models\Pengguna;
 use App\Models\PenjadwalanPengguna;
 use App\Models\StatusJadwal;
@@ -107,6 +108,8 @@ test('pengguna yang dinonaktifkan saat sesi berjalan otomatis dikeluarkan oleh m
 });
 
 test('karyawan dapat absen masuk dan absen pulang melalui form server tanpa geolokasi javascript', function (): void {
+    $this->travelTo(today()->setTime(9, 0));
+
     $karyawan = Pengguna::factory()->create();
     $karyawanLain = Pengguna::factory()->create();
     $jadwal = Jadwal::query()->create([
@@ -148,23 +151,34 @@ test('karyawan dapat absen masuk dan absen pulang melalui form server tanpa geol
     expect($kehadiran->fresh()->waktu_keluar)->not->toBeNull();
 });
 
-test('karyawan dapat mengajukan izin atau sakit serta memfilter dan mengunduh riwayat csv', function (): void {
+test('izin karyawan baru tercatat setelah disetujui admin, lalu dapat difilter dan diunduh csv', function (): void {
     $karyawan = Pengguna::factory()->create();
+    $admin = Pengguna::factory()->admin()->create();
     Jadwal::query()->create([
         'nama' => 'Jam Normal',
         'jam_masuk' => '08:00:00',
         'jam_pulang' => '17:00:00',
     ]);
 
-    $besok = today()->addDay()->toDateString();
+    $besok = today()->addWeekday()->toDateString();
 
     $this->actingAs($karyawan)
         ->post(route('kehadiran.izin'), [
-            'tanggal' => $besok,
+            'tanggal_mulai' => $besok,
             'jenis' => 'Izin',
-            'catatan' => 'Keperluan keluarga mendadak',
+            'alasan' => 'Keperluan keluarga mendadak',
         ])
-        ->assertRedirect(route('kehadiran.index', ['bulan' => today()->addDay()->format('Y-m')]))
+        ->assertRedirect(route('kehadiran.index', ['bulan' => today()->addWeekday()->format('Y-m')]))
+        ->assertSessionHas('success');
+
+    // Belum disetujui: belum ada catatan jadwal apa pun.
+    expect(PenjadwalanPengguna::query()->where('pengguna_id', $karyawan->id)->exists())->toBeFalse();
+
+    $pengajuan = PengajuanIzin::query()->where('pengguna_id', $karyawan->id)->sole();
+    expect($pengajuan->status)->toBe(PengajuanIzin::MENUNGGU);
+
+    $this->actingAs($admin)
+        ->patch(route('pengajuan.setujui', $pengajuan))
         ->assertSessionHas('success');
 
     $tercatat = PenjadwalanPengguna::query()
@@ -178,12 +192,12 @@ test('karyawan dapat mengajukan izin atau sakit serta memfilter dan mengunduh ri
         ->and($tercatat->catatan)->toBe('Keperluan keluarga mendadak');
 
     $this->actingAs($karyawan)
-        ->get(route('kehadiran.index', ['bulan' => today()->addDay()->format('Y-m'), 'status' => 'izin']))
+        ->get(route('kehadiran.index', ['bulan' => today()->addWeekday()->format('Y-m'), 'status' => 'izin']))
         ->assertOk()
         ->assertSee('Keperluan keluarga mendadak');
 
     $this->actingAs($karyawan)
-        ->get(route('kehadiran.unduh', ['bulan' => today()->addDay()->format('Y-m')]))
+        ->get(route('kehadiran.unduh', ['bulan' => today()->addWeekday()->format('Y-m')]))
         ->assertOk()
         ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
 });

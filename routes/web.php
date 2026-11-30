@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\JadwalController;
 use App\Http\Controllers\KehadiranController;
+use App\Http\Controllers\PengajuanIzinController;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PenjadwalanPenggunaController;
 use App\Http\Controllers\ProfilController;
@@ -24,7 +25,8 @@ Route::middleware(['auth', 'aktif'])->group(function (): void {
     Route::prefix('kehadiran')->name('kehadiran.')->group(function (): void {
         Route::get('/', [KehadiranController::class, 'index'])->name('index');
         Route::get('/unduh', [KehadiranController::class, 'unduh'])->name('unduh');
-        Route::post('/izin', [KehadiranController::class, 'ajukanIzin'])->name('izin');
+        Route::post('/izin', [PengajuanIzinController::class, 'store'])->name('izin');
+        Route::delete('/izin/{pengajuan}', [PengajuanIzinController::class, 'batal'])->name('izin.batal');
         Route::post('/{penjadwalan}/masuk', [KehadiranController::class, 'masuk'])->name('masuk');
         Route::patch('/{kehadiran}/keluar', [KehadiranController::class, 'keluar'])->name('keluar');
     });
@@ -43,5 +45,11 @@ Route::middleware(['auth', 'aktif'])->group(function (): void {
 
         Route::resource('jadwal', JadwalController::class)->except('show');
         Route::resource('penjadwalan', PenjadwalanPenggunaController::class)->except('show');
+
+        Route::prefix('pengajuan')->name('pengajuan.')->group(function (): void {
+            Route::get('/', [PengajuanIzinController::class, 'index'])->name('index');
+            Route::patch('/{pengajuan}/setujui', [PengajuanIzinController::class, 'setujui'])->name('setujui');
+            Route::patch('/{pengajuan}/tolak', [PengajuanIzinController::class, 'tolak'])->name('tolak');
+        });
     });
 });

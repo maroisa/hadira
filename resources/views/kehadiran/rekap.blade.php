@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Rekap Kehadiran Tim — Hadira')
+@section('title', 'Rekap Kehadiran Tim · Hadira')
 @section('heading', 'Rekap Kehadiran Tim')
 @section('subheading', 'Pantau dan unduh laporan kehadiran seluruh karyawan.')
 
@@ -16,8 +16,8 @@
         <div class="stat-bar bg-amber"></div>
     </article>
     <article class="card stat">
-        <div class="stat-top">Izin &amp; sakit <x-icon name="file-check" :size="20" class="c-blue" /></div>
-        <div class="stat-num">{{ $ringkasan['izin'] + $ringkasan['sakit'] }}<small>catatan</small></div>
+        <div class="stat-top">Izin, sakit &amp; cuti <x-icon name="file-check" :size="20" class="c-blue" /></div>
+        <div class="stat-num">{{ $ringkasan['izin'] + $ringkasan['sakit'] + $ringkasan['cuti'] }}<small>catatan</small></div>
         <div class="stat-bar bg-blue"></div>
     </article>
     <article class="card stat">
@@ -38,11 +38,11 @@
         </a>
     </div>
 
-    <form class="filter-row" style="flex-wrap:wrap" method="GET" action="{{ route('kehadiran.index') }}">
+    <form class="filter-row" method="GET" action="{{ route('kehadiran.index') }}">
         <div class="control sm">
             <input type="month" name="bulan" value="{{ $bulan }}" aria-label="Bulan">
         </div>
-        <div class="control sm select" style="width:220px">
+        <div class="control sm select wide">
             <select name="pengguna_id" aria-label="Karyawan">
                 <option value="">Semua karyawan</option>
                 @foreach ($penggunas as $k)
@@ -58,6 +58,7 @@
                 <option value="terlambat" @selected($status === 'terlambat')>Terlambat</option>
                 <option value="izin" @selected($status === 'izin')>Izin</option>
                 <option value="sakit" @selected($status === 'sakit')>Sakit</option>
+                <option value="cuti" @selected($status === 'cuti')>Cuti</option>
                 <option value="tanpa-keterangan" @selected($status === 'tanpa-keterangan')>Tanpa keterangan</option>
                 <option value="terjadwal" @selected($status === 'terjadwal')>Terjadwal</option>
             </select>
@@ -104,9 +105,20 @@
                             </td>
                             <td>{{ $baris->tanggal->translatedFormat('d M Y') }}</td>
                             <td>{{ $baris->kehadiran?->waktu_masuk?->format('H:i') ?? '—' }}</td>
-                            <td>{{ $baris->kehadiran?->waktu_keluar?->format('H:i') ?? '—' }}</td>
+                            <td>
+                                @if ($baris->lupa_absen_pulang)
+                                    <span class="text-warn">Tidak absen</span>
+                                @else
+                                    {{ $baris->kehadiran?->waktu_keluar?->format('H:i') ?? '—' }}
+                                @endif
+                            </td>
                             <td><span class="badge {{ $baris->kelas_badge }}">{{ $baris->status_tampil }}</span></td>
-                            <td>{{ $baris->keterangan }}</td>
+                            <td>
+                                <div class="lokasi-cell">
+                                    {{ $baris->keterangan }}
+                                    <x-lokasi-absen :kehadiran="$baris->kehadiran" />
+                                </div>
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>

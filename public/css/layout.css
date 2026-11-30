@@ -1,4 +1,4 @@
-/* Kerangka aplikasi: sidebar 248px penuh tinggi + area konten. */
+/* Kerangka aplikasi: sidebar 224px penuh tinggi + area konten. */
 .app { display: flex; min-height: 100vh; }
 
 /* ---------- Sidebar ---------- */
@@ -7,47 +7,90 @@
     width: var(--sidebar-w); height: 100vh; flex-shrink: 0;
     display: flex; flex-direction: column;
     background: var(--teal-700); color: #fff;
-    padding: 32px 20px 12px;
+    padding: 26px 14px 12px;
+    overflow-y: auto;
 }
-.brand { display: flex; align-items: center; gap: 12px; padding: 0 11px; }
-.brand img { width: 30px; height: 30px; }
+.brand { display: flex; align-items: center; gap: 11px; padding: 0 10px; }
+.brand img, .brand .logo-hadira { width: 36px; height: 36px; margin: -3px; flex-shrink: 0; overflow: visible; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
 .brand-name { font: 700 18px var(--font-head); letter-spacing: -0.01em; color: #fff; }
 .brand-sub { font-size: 10.5px; letter-spacing: .14em; color: #ffffffd9; margin-top: 3px; }
 
-.nav-label { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #ffffffc7; margin: 29px 0 6px 4px; }
-.nav { display: flex; flex-direction: column; gap: 8px; }
+.nav-label { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #ffffffc7; margin: 26px 0 8px 10px; }
+.nav { display: flex; flex-direction: column; gap: 4px; }
 .nav-item {
+    position: relative; isolation: isolate;
     display: flex; align-items: center; gap: 10px;
-    height: 46px; padding: 0 15px; border-radius: 14px;
-    font-size: 14px; font-weight: 500; color: #fff;
-    transition: background .15s;
+    height: 42px; padding: 0 12px; border-radius: 12px;
+    font-size: 14px; font-weight: 500; color: #ffffffe6;
+    transition: background var(--dur-fast), color var(--dur-fast);
 }
 .nav-item:hover { background: #ffffff14; }
-.nav-item.active { background: var(--orange-500); font-weight: 600; }
-.nav-item.active:hover { background: var(--orange-500); }
+.nav-item.active { font-weight: 600; color: #fff; }
+.nav-item.active:hover { background: transparent; }
 
-.help-box { margin-top: auto; background: var(--teal-600); border-radius: 16px; padding: 16px 18px 14px; }
+/* Sorotan menu aktif. Saat pindah halaman, browser memindahkannya dari menu lama
+   ke menu baru (View Transitions antar halaman, tanpa JavaScript). */
+.nav-sorot {
+    position: absolute; inset: 0; z-index: -1; border-radius: 12px;
+    background: var(--orange-500); box-shadow: 0 6px 16px #f5963a40;
+    view-transition-name: nav-sorot;
+}
+
+@view-transition { navigation: auto; }
+
+/* Halaman lain langsung tampil; yang bergerak hanya sorotan oranye. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+
+/* Tulisan menu dibuat lapisan sendiri di ATAS sorotan supaya tidak tertutup saat sorotan lewat. */
+.nav { view-transition-name: nav-menu; }
+::view-transition-group(nav-menu) { z-index: 2; animation-duration: .3s; }
+::view-transition-group(nav-sorot) { z-index: 1; }
+
+/* Sorotan meluncur halus lalu melambat sampai berhenti (tanpa pantulan)... */
+::view-transition-group(nav-sorot) {
+    animation-duration: .55s;
+    animation-timing-function: cubic-bezier(.22, 1, .36, 1);
+}
+/* ...dan sedikit memanjang selama bergerak, lalu kembali ke bentuk semula. */
+::view-transition-image-pair(nav-sorot) { animation: nav-cair .55s cubic-bezier(.22, 1, .36, 1); }
+::view-transition-old(nav-sorot), ::view-transition-new(nav-sorot) { animation-duration: .3s; }
+@keyframes nav-cair {
+    0%, 100% { transform: scale(1, 1); }
+    30% { transform: scale(.98, 1.08); }
+}
+
+.help-box { margin-top: auto; background: var(--teal-600); border-radius: 14px; padding: 14px 14px 12px; }
 .help-box .icon { margin-bottom: 10px; opacity: .9; }
 .help-box h4 { font: 600 14px var(--font-head); color: #fff; }
-.help-box p { font-size: 12px; line-height: 1.65; color: #ffffffd9; margin: 4px 0 8px; }
+.help-box p { font-size: 12px; line-height: 1.55; color: #ffffffd9; margin: 4px 0 8px; }
 .help-box a { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #fff; }
-.nav-logout { margin-top: 10px; }
+.nav-logout { margin-top: auto; padding-top: 10px; }
+.help-box + .nav-logout { margin-top: 0; }
 
 /* ---------- Area konten ---------- */
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; padding: 36px var(--page-pad-x) 24px; }
 
-.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 27px; }
+.page-head { position: relative; z-index: 40; display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 27px; }
 .page-head h1 { font-size: 26.5px; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; }
 .page-head p { margin-top: 6px; font-size: 14px; color: var(--text-body); }
 
 .head-actions { display: flex; align-items: center; gap: 14px; flex-shrink: 0; margin-top: 7px; }
+.head-cta { display: flex; align-items: center; gap: 12px; }
+.page-brand { display: none; }
 .bell {
+    transition: transform var(--dur-fast) var(--ease-out);
     position: relative; width: 40px; height: 40px; border-radius: 50%;
     background: #fff; display: grid; place-items: center; color: var(--teal-700);
 }
 .bell::after { content: ''; position: absolute; top: 9px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--orange-500); border: 1.5px solid #fff; }
-.user-pill { display: flex; align-items: center; gap: 8px; height: 48px; padding: 6px 12px 6px 6px; border-radius: 999px; background: #fff; }
+.bell.kosong::after { display: none; }
+.notif-item { display: block; padding: 8px 0; font-size: 13px; color: var(--text-strong); border-top: 1px solid var(--line); }
+.notif-item:first-of-type { border-top: 0; }
+.notif-item:hover { color: var(--teal-700); }
+.user-pill { display: flex; align-items: center; gap: 8px; height: 48px; padding: 6px 12px 6px 6px; border-radius: 999px; background: #fff; transition: box-shadow var(--dur-fast); }
+.user-pill:hover { box-shadow: 0 4px 14px #1e2a3214; }
+.bell:hover { transform: rotate(-8deg); }
 .user-pill .meta { line-height: 1.25; }
 .user-pill strong { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-strong); }
 .user-pill small { display: block; font-size: 10.5px; color: var(--text-muted); }

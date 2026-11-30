@@ -1,7 +1,7 @@
 @extends('layouts.app')
-@section('title', 'Kelola Karyawan — Hadira')
+@section('title', 'Kelola Karyawan · Hadira')
 @section('heading', 'Kelola Karyawan')
-@section('subheading', 'Kelola data dan akses seluruh karyawan di satu tempat.')
+@section('subheading', 'Tambah, ubah, dan nonaktifkan akun karyawan.')
 
 @section('content')
 @if ($konfirmasiHapus)
@@ -27,17 +27,17 @@
 
 <div class="stats cols-3">
     <article class="card stat">
-        <div class="stat-top">Total pengguna <x-icon name="users" :size="20" class="c-blue" /></div>
+        <div class="stat-top">Total karyawan <x-icon name="users" :size="20" class="c-blue" /></div>
         <div class="stat-num">{{ $statistik['total'] }}<small>orang</small></div>
         <div class="stat-bar bg-blue"></div>
     </article>
     <article class="card stat">
-        <div class="stat-top">Pengguna aktif <x-icon name="user-check" :size="20" class="c-green" /></div>
+        <div class="stat-top">Karyawan aktif <x-icon name="user-check" :size="20" class="c-green" /></div>
         <div class="stat-num">{{ $statistik['aktif'] }}<small>orang</small></div>
         <div class="stat-bar bg-green"></div>
     </article>
     <article class="card stat">
-        <div class="stat-top">Pengguna nonaktif <x-icon name="user-minus" :size="20" class="c-gray" /></div>
+        <div class="stat-top">Karyawan nonaktif <x-icon name="user-minus" :size="20" class="c-gray" /></div>
         <div class="stat-num">{{ $statistik['nonaktif'] }}<small>orang</small></div>
         <div class="stat-bar bg-gray"></div>
     </article>
@@ -47,7 +47,7 @@
     <div class="card-head">
         <div>
             <h2>Daftar karyawan</h2>
-            <p>Pastikan data tim selalu lengkap dan terkini.</p>
+            <p>Data akun dan status aktif setiap karyawan.</p>
         </div>
         <div class="emp-actions">
             <a href="{{ route('pengguna.ekspor', request()->query()) }}" class="btn btn-outline btn-sm">
@@ -74,15 +74,6 @@
             <x-icon name="chevron-down" :size="16" />
         </div>
         <div class="control select sm">
-            <select name="jabatan_id" aria-label="Peran">
-                <option value="">Semua peran</option>
-                @foreach ($jabatans as $jabatan)
-                    <option value="{{ $jabatan->id }}" @selected((string) request('jabatan_id') === (string) $jabatan->id)>{{ $jabatan->label }}</option>
-                @endforeach
-            </select>
-            <x-icon name="chevron-down" :size="16" />
-        </div>
-        <div class="control select sm">
             <select name="aktif" aria-label="Status">
                 <option value="">Semua status</option>
                 <option value="1" @selected(request('aktif') === '1')>Aktif</option>
@@ -91,7 +82,7 @@
             <x-icon name="chevron-down" :size="16" />
         </div>
         <button type="submit" class="btn btn-teal btn-sm">Cari</button>
-        @if (request()->hasAny(['q', 'departemen', 'jabatan_id', 'aktif']))
+        @if (request()->hasAny(['q', 'departemen', 'aktif']))
             <a href="{{ route('pengguna.index') }}" class="btn btn-outline btn-sm">Atur ulang</a>
         @endif
     </form>
@@ -142,11 +133,9 @@
                                     <a href="{{ route('pengguna.edit', $item) }}" title="Ubah {{ $item->nama }}" aria-label="Ubah {{ $item->nama }}">
                                         <x-icon name="edit" :size="18" />
                                     </a>
-                                    @if (! $item->is(auth()->user()))
-                                        <a href="{{ route('pengguna.index', array_merge(request()->query(), ['hapus' => $item->id])) }}" class="danger" title="Hapus {{ $item->nama }}" aria-label="Hapus {{ $item->nama }}">
-                                            <x-icon name="trash" :size="18" />
-                                        </a>
-                                    @endif
+                                    <a href="{{ route('pengguna.index', array_merge(request()->query(), ['hapus' => $item->id])) }}" class="danger" title="Hapus {{ $item->nama }}" aria-label="Hapus {{ $item->nama }}">
+                                        <x-icon name="trash" :size="18" />
+                                    </a>
                                 </div>
                             </td>
                         </tr>

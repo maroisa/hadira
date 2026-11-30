@@ -5,6 +5,13 @@
     </div>
 @endif
 
+@if (session('warning'))
+    <div class="alert alert-warning" role="status">
+        <x-icon name="pin" :size="20" />
+        <div>{{ session('warning') }}</div>
+    </div>
+@endif
+
 @if (session('info'))
     <div class="alert alert-info" role="status">
         <x-icon name="info" :size="20" />

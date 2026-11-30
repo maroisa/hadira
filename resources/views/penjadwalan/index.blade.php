@@ -1,7 +1,7 @@
 @extends('layouts.app')
-@section('title', 'Penjadwalan Karyawan — Hadira')
+@section('title', 'Penjadwalan Karyawan · Hadira')
 @section('heading', 'Penjadwalan Karyawan')
-@section('subheading', 'Atur penugasan jam kerja, kerja di kantor atau dari rumah, izin, dan sakit untuk anggota tim.')
+@section('subheading', 'Atur penugasan jam kerja anggota tim. Jadwal yang sudah diabsen otomatis terkunci.')
 
 @section('head_action')
     <a href="{{ route('penjadwalan.create') }}" class="btn btn-primary btn-sm">
@@ -11,14 +11,13 @@
 
 @section('content')
 <section class="card">
-    <form class="emp-filter" method="GET" action="{{ route('penjadwalan.index') }}">
-        <div class="control sm" style="width:165px">
+    <form class="filter-row filter-fit" method="GET" action="{{ route('penjadwalan.index') }}">
+        <div class="control sm date-range">
             <input type="date" name="dari" value="{{ $dari }}" aria-label="Dari tanggal">
-        </div>
-        <div class="control sm" style="width:165px">
+            <span class="muted" aria-hidden="true">–</span>
             <input type="date" name="sampai" value="{{ $sampai }}" aria-label="Sampai tanggal">
         </div>
-        <div class="control select sm" style="width:200px">
+        <div class="control select sm">
             <select name="pengguna_id" aria-label="Karyawan">
                 <option value="">Semua karyawan</option>
                 @foreach ($penggunas as $p)
@@ -27,7 +26,7 @@
             </select>
             <x-icon name="chevron-down" :size="16" />
         </div>
-        <div class="control select sm" style="width:175px">
+        <div class="control select sm">
             <select name="jadwal_id" aria-label="Jadwal">
                 <option value="">Semua jam kerja</option>
                 @foreach ($jadwals as $j)
@@ -36,7 +35,7 @@
             </select>
             <x-icon name="chevron-down" :size="16" />
         </div>
-        <div class="control select sm" style="width:170px">
+        <div class="control select sm">
             <select name="status_id" aria-label="Status">
                 <option value="">Semua status</option>
                 @foreach ($statuses as $s)
@@ -88,18 +87,29 @@
                             <td>{{ $item->status->nama }}</td>
                             <td><span class="badge {{ $item->kelas_badge }}">{{ $item->status_tampil }}</span></td>
                             <td>
+                                {{-- Dua slot tetap supaya ikon tidak bergeser antar baris --}}
                                 <div class="row-actions">
-                                    <a href="{{ route('penjadwalan.edit', $item) }}" title="Ubah" aria-label="Ubah penjadwalan">
-                                        <x-icon name="edit" :size="18" />
-                                    </a>
-                                    @if (! $item->kehadiran)
-                                        <form action="{{ route('penjadwalan.destroy', $item) }}" method="POST" style="display:inline">
+                                    @if ($item->terkunci)
+                                        <span class="is-locked" title="Terkunci: karyawan sudah absen" aria-label="Terkunci, karyawan sudah absen">
+                                            <x-icon name="lock" :size="17" />
+                                        </span>
+                                    @else
+                                        <a href="{{ route('penjadwalan.edit', $item) }}" title="{{ $item->sudah_lewat ? 'Catat izin/sakit/cuti' : 'Ubah' }}" aria-label="Ubah penjadwalan">
+                                            <x-icon name="edit" :size="18" />
+                                        </a>
+                                    @endif
+                                    @if ($item->bisa_dihapus)
+                                        <form action="{{ route('penjadwalan.destroy', $item) }}" method="POST">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="danger" title="Hapus" aria-label="Hapus penjadwalan">
                                                 <x-icon name="trash" :size="18" />
                                             </button>
                                         </form>
+                                    @else
+                                        <span class="is-disabled" title="Tidak dapat dihapus" aria-hidden="true">
+                                            <x-icon name="trash" :size="18" />
+                                        </span>
                                     @endif
                                 </div>
                             </td>

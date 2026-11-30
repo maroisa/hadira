@@ -1,15 +1,36 @@
 @extends('layouts.app')
-@section('title', 'Beranda Admin — Hadira')
+@section('title', 'Beranda Admin · Hadira')
 @section('heading', 'Selamat ' . $salam . ', ' . $namaDepan)
 @section('subheading', 'Pantau kehadiran seluruh tim dan aktivitas operasional pada ' . $tanggal . '.')
 
 @section('head_action')
-    <a href="{{ route('pengguna.index') }}" class="btn btn-primary btn-sm">
-        <x-icon name="users" :size="18" />Kelola karyawan
+    <a href="{{ route('pengajuan.index') }}" class="btn btn-primary btn-sm">
+        <x-icon name="file-check" :size="18" />Pengajuan izin
+        @if ($ringkasan['pengajuan_menunggu'] > 0)
+            <span class="pill-count">{{ $ringkasan['pengajuan_menunggu'] }}</span>
+        @endif
     </a>
 @endsection
 
 @section('content')
+@if ($ringkasan['pengajuan_menunggu'] > 0 || $ringkasan['lupa_pulang'] > 0 || $ringkasan['lokasi_belum_valid'] > 0)
+    <div class="info-bar" style="margin-bottom:20px">
+        <span class="left">
+            <x-icon name="alert" :size="18" />
+            @if ($ringkasan['pengajuan_menunggu'] > 0)
+                {{ $ringkasan['pengajuan_menunggu'] }} pengajuan izin/sakit/cuti menunggu persetujuan.
+            @endif
+            @if ($ringkasan['lokasi_belum_valid'] > 0)
+                {{ $ringkasan['lokasi_belum_valid'] }} absen hari ini lokasinya tidak terverifikasi.
+            @endif
+            @if ($ringkasan['lupa_pulang'] > 0)
+                {{ $ringkasan['lupa_pulang'] }} catatan 30 hari terakhir tanpa absen pulang.
+            @endif
+        </span>
+        <a href="{{ route('pengajuan.index') }}">Tinjau pengajuan <x-icon name="arrow-right" :size="14" :stroke="2.2" /></a>
+    </div>
+@endif
+
 <div class="stats">
     <article class="card stat">
         <div class="stat-top">Karyawan aktif <x-icon name="users" :size="20" class="c-blue" /></div>
@@ -27,7 +48,7 @@
         <div class="stat-bar bg-amber"></div>
     </article>
     <article class="card stat">
-        <div class="stat-top">Izin &amp; sakit <x-icon name="file-check" :size="20" class="c-gray" /></div>
+        <div class="stat-top">Izin, sakit &amp; cuti <x-icon name="file-check" :size="20" class="c-gray" /></div>
         <div class="stat-num">{{ $ringkasan['izin_sakit'] }}<small>orang</small></div>
         <div class="stat-bar bg-gray"></div>
     </article>
@@ -132,7 +153,12 @@
                                 </div>
                             </td>
                             <td>{{ $baris->jadwal->nama }}</td>
-                            <td>{{ $baris->kehadiran?->waktu_masuk?->format('H:i') ?? '—' }}</td>
+                            <td>
+                                <div class="lokasi-cell">
+                                    {{ $baris->kehadiran?->waktu_masuk?->format('H:i') ?? '—' }}
+                                    <x-lokasi-absen :kehadiran="$baris->kehadiran" />
+                                </div>
+                            </td>
                             <td>{{ $baris->kehadiran?->waktu_keluar?->format('H:i') ?? '—' }}</td>
                             <td><span class="badge {{ $baris->kelas_badge }}">{{ $baris->status_tampil }}</span></td>
                         </tr>
@@ -144,7 +170,7 @@
 </section>
 
 <div class="info-bar" style="margin-top:24px">
-    <span class="left"><x-icon name="calendar" :size="18" />Atur jam kerja dan penugasan jadwal tim dengan mudah dari menu Penjadwalan.</span>
+    <span class="left"><x-icon name="calendar" :size="18" />Atur jam kerja dan penugasan jadwal tim dari menu Penjadwalan.</span>
     <a href="{{ route('penjadwalan.create') }}">Tugaskan jadwal <x-icon name="arrow-right" :size="14" :stroke="2.2" /></a>
 </div>
 @endsection

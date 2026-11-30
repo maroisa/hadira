@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Detail Karyawan — Hadira')
+@section('title', 'Detail Karyawan · Hadira')
 @section('heading', 'Detail Karyawan')
 @section('subheading', 'Ringkasan profil dan riwayat kehadiran anggota tim.')
 
@@ -20,7 +20,7 @@
             <span class="badge {{ $pengguna->aktif ? 'badge-hadir' : 'badge-nonaktif' }}">
                 {{ $pengguna->aktif ? 'Aktif' : 'Nonaktif' }}
             </span>
-            <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
+            <div class="profile-actions">
                 <a href="{{ route('pengguna.edit', $pengguna) }}" class="btn btn-outline btn-sm">
                     <x-icon name="edit" :size="16" />Ubah data
                 </a>

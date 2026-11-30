@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kehadiran;
+use App\Models\PengajuanIzin;
 use App\Models\Pengguna;
 use App\Models\PenjadwalanPengguna;
 use Illuminate\Http\Request;
@@ -53,17 +54,12 @@ class DashboardController extends Controller
 
         $hitung = $bulanIni->countBy(fn (PenjadwalanPengguna $p): string => Str::slug($p->status_tampil));
 
-        $izinTahunIni = PenjadwalanPengguna::query()
-            ->where('pengguna_id', $pengguna->id)
-            ->whereYear('tanggal', today()->year)
-            ->whereHas('status', fn ($q) => $q->where('nama', 'Izin'))
-            ->count();
-
         $ringkasan = [
             'hadir' => $hitung->get('hadir', 0),
             'terlambat' => $hitung->get('terlambat', 0),
-            'izin' => $hitung->get('izin', 0),
-            'sisa_cuti' => max(0, (int) config('absensi.jatah_cuti', 12) - $izinTahunIni),
+            'izin' => $hitung->get('izin', 0) + $hitung->get('sakit', 0),
+            'sisa_cuti' => max(0, (int) config('absensi.jatah_cuti', 12) - $pengguna->cutiTerpakai(today()->year)),
+            'cuti_menunggu' => $pengguna->cutiMenunggu(today()->year),
         ];
 
         $terbaru = $milikSaya()
@@ -89,14 +85,9 @@ class DashboardController extends Controller
 
     private function untukAdmin(Pengguna $pengguna): View
     {
-        $totalKaryawan = Pengguna::query()
-            ->whereHas('jabatan', fn ($q) => $q->where('nama', 'karyawan'))
-            ->count();
+        $totalKaryawan = Pengguna::query()->karyawan()->count();
 
-        $karyawanAktif = Pengguna::query()
-            ->where('aktif', true)
-            ->whereHas('jabatan', fn ($q) => $q->where('nama', 'karyawan'))
-            ->count();
+        $karyawanAktif = Pengguna::query()->karyawan()->where('aktif', true)->count();
 
         $kueriHariIni = PenjadwalanPengguna::query()->whereDate('tanggal', today());
 
@@ -109,7 +100,16 @@ class DashboardController extends Controller
                 ->whereHas('status', fn ($q) => $q->where('nama', 'like', 'Hadir%'))
                 ->count(),
             'izin_sakit' => (clone $kueriHariIni)
-                ->whereHas('status', fn ($q) => $q->whereIn('nama', ['Izin', 'Sakit']))
+                ->whereHas('status', fn ($q) => $q->whereIn('nama', PenjadwalanPengguna::STATUS_TIDAK_HADIR))
+                ->count(),
+            'pengajuan_menunggu' => PengajuanIzin::query()->where('status', PengajuanIzin::MENUNGGU)->count(),
+            'lokasi_belum_valid' => Kehadiran::query()
+                ->whereDate('waktu_masuk', today())
+                ->where('status_lokasi_masuk', Kehadiran::LOKASI_TIDAK_TERVERIFIKASI)
+                ->count(),
+            'lupa_pulang' => PenjadwalanPengguna::query()
+                ->whereBetween('tanggal', [today()->subDays(30)->toDateString(), today()->subDay()->toDateString()])
+                ->whereHas('kehadiran', fn ($q) => $q->whereNull('waktu_keluar'))
                 ->count(),
         ];
 
@@ -149,7 +149,7 @@ class DashboardController extends Controller
 
         $aktivitasTerbaru = Kehadiran::query()
             ->with(['penjadwalan.pengguna'])
-            ->latest('updated_at')
+            ->orderByRaw('COALESCE(waktu_keluar, waktu_masuk) DESC')
             ->limit(4)
             ->get();
 

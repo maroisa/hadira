@@ -22,6 +22,12 @@ Sistem memiliki 3 tingkat jabatan dengan hak akses yang berbeda:
 
 - **Waktu Real-time:** Mencatat jam masuk (_check-in_) dan jam keluar (_check-out_) secara akurat.
 - **Geolokasi:** Mengunci atau mencatat koordinat lokasi (Latitude & Longitude) saat karyawan melakukan absensi masuk dan keluar untuk validasi tempat dengan fleksibilitas _Work From Home_ (WFH).
+    - **Kerja di kantor (WFO):** absen hanya diterima dalam radius 50 m dari titik kantor. Jarak dihitung di server.
+    - **Kerja dari rumah (WFH):** koordinat dicatat tanpa batas jarak.
+    - Bila izin lokasi ditolak atau sinyal GPS lemah (akurasi > 100 m), absen tetap tercatat dengan tanda _Lokasi tidak terverifikasi_ untuk ditinjau admin.
+    - Titik kantor diatur di `.env` (`ABSENSI_KANTOR_LAT`, `ABSENSI_KANTOR_LNG`, `ABSENSI_RADIUS_METER`). Ambil koordinatnya dari Google Maps: klik kanan tepat di gedung, lalu klik angka koordinat yang muncul.
+    - Browser hanya memberi lokasi lewat HTTPS (atau `localhost`), jadi server produksi wajib memakai HTTPS.
+    - Satu-satunya JavaScript di aplikasi ada di `public/js/lokasi-absen.js`, dimuat hanya di Beranda karyawan.
 
 ---
 

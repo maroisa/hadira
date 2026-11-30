@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Jadwal Kerja — Hadira')
+@section('title', 'Jadwal Kerja · Hadira')
 @section('heading', 'Jadwal Kerja')
 @section('subheading', 'Kelola daftar jam kerja operasional perusahaan.')
 

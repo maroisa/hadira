@@ -18,7 +18,6 @@ class AuthController extends Controller
 
         return view('auth.login', [
             'peran' => $peran,
-            'lihatSandi' => $request->boolean('lihat_sandi'),
             'bantuan' => $request->query('bantuan'),
         ]);
     }

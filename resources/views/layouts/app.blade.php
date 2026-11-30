@@ -16,22 +16,30 @@
             <label for="nav-toggle" class="menu-btn" aria-label="Buka menu">
                 <x-icon name="menu" :size="22" />
             </label>
-            <div>
+            {{-- Logo hanya tampil di bar atas versi HP/tablet --}}
+            <a href="{{ route('dashboard') }}" class="page-brand" aria-label="Hadira, ke Beranda">
+                <x-logo :size="30" /><span>Hadira</span>
+            </a>
+            <div class="page-title">
                 <h1>@yield('heading')</h1>
                 <p>@yield('subheading')</p>
             </div>
             <div class="head-actions">
                 @hasSection('head_action')
-                    @yield('head_action')
+                    <div class="head-cta">@yield('head_action')</div>
                 @endif
 
                 <details class="popover-wrap">
-                    <summary class="bell" aria-label="Notifikasi">
+                    <summary class="bell {{ $notifikasi === [] ? 'kosong' : '' }}" aria-label="Notifikasi ({{ count($notifikasi) }})">
                         <x-icon name="bell" :size="20" />
                     </summary>
                     <div class="popover-panel">
                         <h4>Notifikasi</h4>
-                        <p>Semua catatan kehadiran dan jadwal kerja kamu sudah tersimpan.</p>
+                        @forelse ($notifikasi as $item)
+                            <a href="{{ $item['url'] }}" class="notif-item">{{ $item['teks'] }}</a>
+                        @empty
+                            <p>Tidak ada notifikasi baru.</p>
+                        @endforelse
                     </div>
                 </details>
 
