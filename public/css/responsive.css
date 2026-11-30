@@ -37,7 +37,7 @@
         height: 100dvh; overflow-y: auto;
         transform: translateX(-100%); transition: transform .25s ease;
     }
-    .nav-toggle:checked ~ .sidebar { transform: none; box-shadow: 8px 0 32px #0b525d40; }
+    .nav-toggle:checked ~ .sidebar { transform: none; box-shadow: 4px 0 12px #0b525d24; }
     .nav-sorot, .nav { view-transition-name: none; }
     .nav-toggle:checked ~ .nav-overlay {
         display: block; position: fixed; inset: 0; z-index: 50;
@@ -57,7 +57,7 @@
     }
     .menu-btn {
         grid-area: menu; display: grid; place-items: center;
-        width: 40px; height: 40px; margin-left: -8px; border-radius: 10px;
+        width: 40px; height: 40px; margin-left: -8px; border-radius: var(--radius-md);
         color: var(--teal-700); cursor: pointer;
     }
     .menu-btn:hover { background: var(--bg); }
@@ -66,8 +66,8 @@
     .head-actions { display: contents; }
     .head-actions > .popover-wrap { grid-area: bell; }
     .head-actions > .user-pill { grid-area: akun; }
-    .bell { width: 38px; height: 38px; background: var(--bg); }
-    .user-pill { height: auto; padding: 0; background: none; }
+    .bell { width: 38px; height: 38px; background: var(--bg); box-shadow: none; }
+    .user-pill { height: auto; padding: 0; background: none; border: 0; box-shadow: none; }
     .user-pill:hover { box-shadow: none; }
     .user-pill .meta { display: none; }
     .popover-panel { width: min(300px, calc(100vw - 32px)); }

@@ -11,7 +11,7 @@
 
     --bg: #F5F6F8;
     --surface: #FFFFFF;
-    --line: #E8EBEF;
+    --line: #E2E7ED;
     --field-disabled: #F0F1F3;
 
     --text-strong: #1E2A32;
@@ -24,10 +24,10 @@
     --gray:  #8A97A1;
 
     /* Bentuk */
-    --radius-card: 20px;
-    --radius-md: 12px;
-    --radius-sm: 8px;
-    --shadow-card: 0 2px 12px #1e2a3209;
+    --radius-card: 8px;
+    --radius-md: 6px;
+    --radius-sm: 4px;
+    --shadow-card: 0 1px 2px #1e2a3208;
 
     /* Tipografi */
     --font-ui: 'Outfit', system-ui, sans-serif;

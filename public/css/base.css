@@ -29,7 +29,7 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
     transition: background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast);
 }
 .btn:active:not(:disabled) { transform: scale(.97); }
-.btn-primary:hover { box-shadow: 0 6px 16px #f5963a33; }
+.btn-primary:hover { box-shadow: 0 2px 6px #f5963a24; }
 .btn-primary { background: var(--orange-500); color: #fff; }
 .btn-primary:hover { background: var(--orange-600); }
 .btn-teal { background: var(--teal-700); color: #fff; }
@@ -38,4 +38,4 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
 .btn-outline:hover { background: var(--bg); }
 .btn-block { width: 100%; }
 .btn-sm { height: 44px; padding: 0 18px; }
-.btn-xs { height: 34px; padding: 0 12px; gap: 6px; font-size: 13px; border-radius: 10px; }
+.btn-xs { height: 34px; padding: 0 12px; gap: 6px; font-size: 13px; border-radius: var(--radius-sm); }
