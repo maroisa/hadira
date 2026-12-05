@@ -95,6 +95,7 @@ class PenjadwalanPengguna extends Model
             'Izin' => 'badge-izin',
             'Sakit' => 'badge-sakit',
             'Cuti' => 'badge-cuti',
+            'Tanpa Keterangan' => 'badge-alpa',
             default => 'badge-nonaktif',
         });
     }
@@ -157,6 +158,29 @@ class PenjadwalanPengguna extends Model
             }
 
             return $namaStatus !== '' ? $namaStatus : '—';
+        });
+    }
+
+    /**
+     * Keterangan yang benar-benar ditulis orang (alasan, catatan admin, dll).
+     * Label bawaan seperti "Kantor Pusat" atau "Tidak absen pulang" disaring karena
+     * sudah terlihat dari kolom lokasi, jam pulang, atau status.
+     */
+    protected function catatanTambahan(): Attribute
+    {
+        return Attribute::get(function (): ?string {
+            $bawaan = [
+                '—',
+                'Tidak absen pulang',
+                'Kerja dari rumah',
+                'Dari rumah',
+                'Kantor Pusat',
+                (string) config('absensi.lokasi_kantor', 'Kantor Pusat'),
+                (string) $this->status?->nama,
+                $this->status_tampil,
+            ];
+
+            return in_array($this->keterangan, $bawaan, true) ? null : $this->keterangan;
         });
     }
 }

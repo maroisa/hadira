@@ -21,7 +21,7 @@
         penanda.className = 'rel-penanda';
         penanda.setAttribute('aria-hidden', 'true');
         penanda.addEventListener('transitionend', (event) => {
-            if (event.propertyName !== 'top') {
+            if (event.propertyName !== 'translate') {
                 return;
             }
             penanda.classList.remove('denyut');
@@ -44,7 +44,7 @@
             if (!beranimasi || !boleGerak) {
                 penanda.style.transition = 'none';
             }
-            penanda.style.top = `${li.offsetTop + li.offsetHeight / 2}px`;
+            penanda.style.setProperty('--penanda-y', `${li.offsetTop + li.offsetHeight / 2}px`);
             penanda.classList.add('tampil');
             if (!beranimasi || !boleGerak) {
                 void penanda.offsetWidth;
@@ -60,7 +60,19 @@
         tautanKalender.forEach((a) => a.classList.toggle('dipilih', a.dataset.tanggal === tanggal));
     };
 
-    const pilih = (target) => {
+    // Gulir supaya detail hari terlihat utuh: di tengah layar bila muat, atau rata atas bila lebih tinggi dari layar.
+    // Dihitung dari ukuran AKHIR kartu (setelah terbuka), bukan ukuran saat animasi baru mulai.
+    const JARAK_ATAS = 24;
+    const gulirKe = (li) => {
+        const kotak = li.getBoundingClientRect();
+        const ruang = window.innerHeight - JARAK_ATAS * 2;
+        const geser = kotak.height <= ruang
+            ? kotak.top - (window.innerHeight - kotak.height) / 2
+            : kotak.top - JARAK_ATAS;
+        window.scrollTo({ top: window.scrollY + geser, behavior: boleGerak ? 'smooth' : 'auto' });
+    };
+
+    const pilih = (target, gulir = false) => {
         const lama = semuaHari.find((d) => d.open && d !== target);
         const berubah = [target, lama].filter(Boolean);
         const tinggiLama = berubah.map((d) => d.getBoundingClientRect().height);
@@ -78,6 +90,10 @@
         const tinggiBaru = berubah.map((d) => d.getBoundingClientRect().height);
         sinkronKalender();
         tempatkanPenanda();
+        // Diukur sekarang: tata letak sudah dalam keadaan akhir, animasi tinggi belum dipasang
+        if (gulir && target.open) {
+            gulirKe(target.closest('li'));
+        }
 
         if (!boleGerak) {
             return;
@@ -112,11 +128,13 @@
                 return;
             }
             event.preventDefault();
-            if (!d.open) {
-                pilih(d);
+            if (d.open) {
+                gulirKe(d.closest('li'));
+            } else {
+                pilih(d, true);
             }
-            d.closest('li').scrollIntoView({ block: 'nearest', behavior: boleGerak ? 'smooth' : 'auto' });
             d.querySelector('summary').focus({ preventScroll: true });
+            history.replaceState(null, '', `#hari-${a.dataset.tanggal}`);
         });
     });
 

@@ -1,7 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Beranda · Hadira')
-@section('heading', 'Hai '.$namaDepan.', ini kartu hadirmu')
-@section('subheading', $tanggal.' · Selamat '.$salam.'!')
+@section('heading', $tanggal)
 
 @php
     $pengguna = auth()->user();
@@ -10,9 +9,11 @@
     $pulangAwal = $aksi === 'keluar' && $jamPulang !== '' && $jamSekarang < $jamPulang;
     $absenBaru = session('absen_tercatat');
     // Kartu langsung menghadap sisi "Ajukan izin" bila isian izin sebelumnya gagal divalidasi
-    $bukaIzin = $errors->hasAny(['jenis', 'tanggal_mulai', 'tanggal_selesai', 'alasan']);
+    // atau bila datang dari tombol "Ajukan izin" di halaman lain (?izin=baru): langsung ke isian, bukan tiket lama
+    $bukaIzin = $errors->hasAny(['jenis', 'tanggal_mulai', 'tanggal_selesai', 'alasan']) || request()->query('izin') === 'baru';
     // Setelah pengajuan terkirim, kartu menghadap tiket izin supaya stempel "menunggu" langsung terlihat
     $sisiIzin = $bukaIzin || session('izin_terkirim') || request()->boolean('izin');
+    $kerjaDariRumah = str_contains((string) $hariIni?->status?->nama, 'rumah');
     $sisaCutiBisaDiajukan = max(0, $ringkasan['sisa_cuti'] - $ringkasan['cuti_menunggu']);
 @endphp
 
@@ -25,13 +26,12 @@
         {{-- ===== Sisi depan: absen ===== --}}
         <div class="tiket-sisi tiket-depan" aria-label="Kartu absen">
             <div class="tiket-utama">
-                <div class="tiket-label">Kartu hadir · {{ $hariIni?->tanggal?->translatedFormat('d M Y') ?? now()->translatedFormat('d M Y') }}</div>
                 <div class="tiket-nama">{{ $pengguna->nama }}</div>
                 <div class="tiket-posisi">{{ $pengguna->label_posisi }}</div>
 
                 <dl class="tiket-info">
                     <div>
-                        <dt>Shift</dt>
+                        <dt>Jam kerja</dt>
                         <dd>{{ $hariIni?->jadwal?->nama ?? '—' }}</dd>
                     </div>
                     <div class="{{ $kehadiranHariIni?->waktu_masuk ? 'terisi' : '' }}">
@@ -44,13 +44,19 @@
                     </div>
                 </dl>
 
+                {{-- Catatan lokasi hanya relevan bila hari ini memang ada absen --}}
                 <div class="tiket-lokasi">
-                    <span class="titik" aria-hidden="true"></span>
-                    @if ($kehadiranHariIni)
-                        <span>Masuk dari</span> <x-lokasi-absen :kehadiran="$kehadiranHariIni" />
-                    @else
-                        <span>Absen di area {{ $lokasiKantor }}. Lokasi dicek otomatis saat kamu absen.</span>
-                    @endif
+                    <span class="tiket-lokasi-teks">
+                        @if ($kehadiranHariIni)
+                            <span>Masuk dari</span> <x-lokasi-absen :kehadiran="$kehadiranHariIni" />
+                        @elseif (! $hariIni || $aksi === 'libur')
+                            <span>Tidak perlu absen hari ini. Jadwal berikutnya ada di <a href="{{ route('penjadwalan.saya') }}">Jadwal Saya</a>.</span>
+                        @elseif ($kerjaDariRumah)
+                            Kerja dari rumah hari ini. Lokasi dicatat saat kamu absen.
+                        @else
+                            Absen di area {{ $lokasiKantor }}. Lokasi dicek otomatis saat kamu absen.
+                        @endif
+                    </span>
                 </div>
 
                 {{-- Stempel: dicap saat absen tercatat (beranimasi jatuh sekali tepat setelah absen) --}}
@@ -73,12 +79,14 @@
 
             <div class="tiket-potongan">
                 <div class="tiket-jam">
-                    <small>{{ $hariIni ? $hariIni->status_tampil : 'Belum terjadwal' }}</small>
+                    @if ($hariIni)
+                        <small>{{ $hariIni->status_tampil }}</small>
+                    @endif
                     {{ $jamSekarang }}
                 </div>
 
                 @if ($aksi === 'masuk' && $hariIni)
-                    <p class="tiket-pesan">Shift {{ $hariIni->jadwal?->rentang_jam }} WIB. Geser tombolnya sampai ujung untuk absen masuk.</p>
+                    <p class="tiket-pesan">Jam kerja {{ $hariIni->jadwal?->rentang_jam }} WIB. Geser tombolnya sampai ujung untuk absen masuk.</p>
                     <form action="{{ route('kehadiran.masuk', $hariIni) }}" method="POST" data-absen class="geser" data-geser>
                         @csrf
                         <input type="hidden" name="latitude">
@@ -131,15 +139,16 @@
                 @else
                     @php
                         [$judulDiam, $teksDiam] = match (true) {
-                            $aksi === 'selesai' => ['Absensi hari ini selesai', 'Jam masuk dan pulang sudah tercatat. Sampai besok!'],
+                            $aksi === 'selesai' => ['Absensi hari ini selesai', 'Jam masuk dan pulang sudah tercatat.'],
                             $aksi === 'libur' && $hariIni !== null => ['Tercatat '.$hariIni->status->nama, 'Hari ini tidak perlu absen.'],
-                            default => ['Tidak ada jadwal', 'Belum ada jadwal kerja untuk hari ini.'],
+                            default => ['Tidak ada jadwal hari ini', ''],
                         };
                     @endphp
-                    <p class="tiket-pesan">{{ $teksDiam }}</p>
-                    <div class="geser geser-diam">
-                        <x-icon :name="$aksi === 'selesai' ? 'check' : 'calendar'" :size="20" :stroke="2.2" />{{ $judulDiam }}
-                    </div>
+                    {{-- Bukan tombol: hanya keterangan keadaan hari ini --}}
+                    <p class="tiket-diam">
+                        <x-icon :name="$aksi === 'selesai' ? 'check' : 'calendar'" :size="20" :stroke="2.2" />
+                        <span><strong>{{ $judulDiam }}</strong>{{ $teksDiam }}</span>
+                    </p>
                 @endif
             </div>
         </div>
@@ -152,8 +161,8 @@
 
                 <div class="izin-mode izin-status">
                     <div class="tiket-utama">
-                        <div class="tiket-label">Tiket izin · diajukan {{ $pengajuanTerakhir->created_at->translatedFormat('d M Y') }}</div>
-                        <div class="tiket-nama">{{ $pengajuanTerakhir->jenis }} {{ $pengajuanTerakhir->jumlah_hari }} hari</div>
+                        <span class="tiket-label">Diajukan {{ $pengajuanTerakhir->created_at->translatedFormat('d M Y') }}</span>
+                        <div class="tiket-nama">{{ $pengajuanTerakhir->jenis }}</div>
                         <div class="tiket-posisi">{{ $pengajuanTerakhir->alasan }}</div>
 
                         <dl class="tiket-info">
@@ -166,21 +175,21 @@
                                 <dd>{{ $pengajuanTerakhir->tanggal_selesai->translatedFormat('d M') }}</dd>
                             </div>
                             <div>
-                                <dt>Jenis</dt>
-                                <dd>{{ $pengajuanTerakhir->jenis }}</dd>
+                                <dt>Lama</dt>
+                                <dd>{{ $pengajuanTerakhir->jumlah_hari }} hari</dd>
                             </div>
                         </dl>
 
-                        <div class="tiket-lokasi">
-                            <span class="titik" aria-hidden="true"></span>
-                            @if ($pengajuanTerakhir->status === \App\Models\PengajuanIzin::MENUNGGU)
-                                <span>Menunggu keputusan admin. Stempel muncul setelah diproses.</span>
-                            @elseif ($pengajuanTerakhir->catatan_admin)
-                                <span>Catatan admin: {{ $pengajuanTerakhir->catatan_admin }}</span>
-                            @else
-                                <span>Diproses {{ $pengajuanTerakhir->pemroses?->nama ?? 'admin' }} pada {{ $pengajuanTerakhir->diproses_pada?->translatedFormat('d M Y · H:i') }}</span>
-                            @endif
-                        </div>
+                        {{-- Status "menunggu" sudah terbaca dari stempel dan panel kanan; catatan hanya untuk yang sudah diproses --}}
+                        @if ($pengajuanTerakhir->status !== \App\Models\PengajuanIzin::MENUNGGU)
+                            <div class="tiket-lokasi">
+                                @if ($pengajuanTerakhir->catatan_admin)
+                                    <span>Catatan admin: {{ $pengajuanTerakhir->catatan_admin }}</span>
+                                @else
+                                    <span>Diproses {{ $pengajuanTerakhir->pemroses?->nama ?? 'admin' }} pada {{ $pengajuanTerakhir->diproses_pada?->translatedFormat('d M Y, H:i') }}</span>
+                                @endif
+                            </div>
+                        @endif
 
                         @php
                             [$kelasCap, $teksCap, $tanggalCap] = match ($pengajuanTerakhir->status) {
@@ -203,7 +212,7 @@
                             @if ($pengajuanTerakhir->status === \App\Models\PengajuanIzin::MENUNGGU)
                                 Admin akan meninjau pengajuanmu. Kabarnya muncul di notifikasi.
                             @elseif ($pengajuanTerakhir->status === \App\Models\PengajuanIzin::DISETUJUI)
-                                Selamat, {{ mb_strtolower($pengajuanTerakhir->jenis) }} kamu disetujui. Tanggal tersebut tidak perlu absen.
+                                {{ $pengajuanTerakhir->jenis }} kamu disetujui. Tanggal tersebut tidak perlu absen.
                             @else
                                 Pengajuan ditolak. Kamu tetap terjadwal masuk pada tanggal tersebut.
                             @endif
@@ -219,9 +228,8 @@
                 @csrf
                 <input type="hidden" name="dari" value="beranda">
                 <div class="tiket-utama">
-                    <div class="tiket-label">Tiket izin · baru</div>
                     <div class="tiket-nama">Nggak bisa masuk?</div>
-                    <div class="tiket-posisi">Isi tiketnya, lalu geser untuk mengajukan. Admin langsung dapat kabar.</div>
+                    <div class="tiket-posisi">Isi formulirnya, lalu geser untuk mengajukan. Admin langsung dapat kabar.</div>
 
                     <div class="tiket-info izin-isian">
                         <div>
@@ -283,37 +291,34 @@
 
     {{-- Pegangan untuk memutar kartu: tarik ke atas/bawah (dengan JavaScript) atau klik --}}
     <label for="tiket-balik" class="tiket-pegangan" data-pegangan>
-        <span class="garis" aria-hidden="true"></span>
-        <span class="ke-izin"><x-icon name="arrow-up-right" :size="16" :stroke="2.2" />
+        <span class="ke-izin">
             @if ($pengajuanTerakhir && $pengajuanTerakhir->status !== \App\Models\PengajuanIzin::MENUNGGU && $pengajuanTerakhir->diproses_pada?->gt(now()->subDays(3)))
-                Tarik ke atas · pengajuanmu sudah {{ $pengajuanTerakhir->status }}
+                Pengajuanmu sudah {{ $pengajuanTerakhir->status }}
             @elseif ($pengajuanTerakhir)
-                Tarik ke atas · lihat tiket izin
+                Lihat pengajuan izin
             @else
-                Tarik ke atas · ajukan izin
+                Ajukan izin, sakit, atau cuti
             @endif
         </span>
-        <span class="ke-absen"><x-icon name="fingerprint" :size="16" :stroke="2" />Tarik ke bawah · kembali ke absen</span>
+        <span class="ke-absen">Kembali ke absen</span>
     </label>
 </section>
 
 <section class="card bulan-kamu">
     <div class="card-head">
         <div>
-            <h2>Bulan kamu</h2>
-            <p>{{ $bulanLabel }} · warna stempel di pita pekan ini mengikuti stempel ini</p>
+            <h2>{{ $bulanLabel }}</h2>
         </div>
+        <p class="sisa-cuti">Sisa cuti <strong>{{ $ringkasan['sisa_cuti'] }} hari</strong>{{ $ringkasan['cuti_menunggu'] > 0 ? ', '.$ringkasan['cuti_menunggu'].' menunggu persetujuan' : '' }}</p>
     </div>
 
-    <div class="stempel-ringkas">
-        <div class="stempel-bulat hadir"><b>{{ $ringkasan['hadir'] }}</b><span>Hadir</span></div>
-        <div class="stempel-bulat telat"><b>{{ $ringkasan['terlambat'] }}</b><span>Terlambat</span></div>
-        <div class="stempel-bulat izin"><b>{{ $ringkasan['izin'] }}</b><span>Izin &amp; sakit</span></div>
-        <div class="stempel-bulat cuti"><b>{{ $ringkasan['sisa_cuti'] }}</b><span>Sisa cuti</span></div>
-    </div>
-    @if ($ringkasan['cuti_menunggu'] > 0)
-        <p class="stat-note bulan-catatan">{{ $ringkasan['cuti_menunggu'] }} hari cuti menunggu persetujuan</p>
-    @endif
+    {{-- Rangkuman angka biasa; titik warnanya sama dengan stempel kecil di pita pekan di bawahnya --}}
+    <dl class="rangkum-bulan">
+        <div><dt><span class="titik-status hadir"></span>Hadir</dt><dd>{{ $ringkasan['hadir'] }}</dd></div>
+        <div><dt><span class="titik-status telat"></span>Terlambat</dt><dd>{{ $ringkasan['terlambat'] }}</dd></div>
+        <div><dt><span class="titik-status izin"></span>Izin, sakit, cuti</dt><dd>{{ $ringkasan['izin'] }}</dd></div>
+        <div><dt><span class="titik-status alpa"></span>Tanpa keterangan</dt><dd>{{ $ringkasan['tanpa_keterangan'] }}</dd></div>
+    </dl>
 
     {{-- Pita pekan ini: yang sudah lewat dicap stempel, yang akan datang berisi jam shift --}}
     <div class="pita-pekan" aria-label="Pekan ini">
@@ -326,8 +331,8 @@
                 $jenisStempel = $jadwalSel ? match ($jadwalSel->kelas_badge) {
                     'badge-hadir' => 'hadir',
                     'badge-terlambat' => 'telat',
-                    'badge-izin', 'badge-sakit' => 'izin',
-                    'badge-cuti' => 'cuti',
+                    'badge-izin', 'badge-sakit', 'badge-cuti' => 'izin',
+                    'badge-alpa' => 'alpa',
                     default => 'kosong',
                 } : null;
             @endphp
@@ -345,8 +350,8 @@
         @endforeach
     </div>
     <div class="pita-tautan">
-        <a href="{{ route('kehadiran.index') }}"><x-icon name="arrow-left" :size="16" :stroke="2.2" />Riwayat lengkap</a>
-        <a href="{{ route('penjadwalan.saya') }}">Jadwal mendatang<x-icon name="arrow-right" :size="16" :stroke="2.2" /></a>
+        <a href="{{ route('kehadiran.index') }}">Riwayat lengkap</a>
+        <a href="{{ route('penjadwalan.saya') }}">Jadwal mendatang</a>
     </div>
 </section>
 

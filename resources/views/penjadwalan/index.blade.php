@@ -1,7 +1,7 @@
 @extends('layouts.app')
-@section('title', 'Penjadwalan Karyawan · Hadira')
-@section('heading', 'Penjadwalan Karyawan')
-@section('subheading', 'Atur penugasan jam kerja anggota tim. Jadwal yang sudah diabsen otomatis terkunci.')
+@section('title', 'Jadwal · Hadira')
+@section('heading', 'Jadwal')
+@section('subheading', 'Siapa bekerja kapan. Jadwal yang sudah diabsen terkunci.')
 
 @section('head_action')
     <a href="{{ route('penjadwalan.create') }}" class="btn btn-primary btn-sm">
@@ -10,6 +10,7 @@
 @endsection
 
 @section('content')
+@include('partials.tab-admin', ['bagian' => 'jadwal'])
 <section class="card">
     <form class="filter-row filter-fit" method="GET" action="{{ route('penjadwalan.index') }}">
         <div class="control sm date-range">
@@ -51,22 +52,17 @@
     </form>
 
     @if ($penjadwalans->isEmpty())
-        <div class="empty-state">
-            <x-icon name="calendar" :size="28" />
-            <h3>Tidak ada penjadwalan pada rentang ini</h3>
-            <p>Gunakan tombol Tugaskan jadwal untuk menambahkan jadwal karyawan.</p>
-        </div>
+        <p class="kosong-teks">Tidak ada jadwal pada rentang tanggal ini.</p>
     @else
         <div class="table-wrap">
             <table class="table">
-                <colgroup><col style="width:25%"><col style="width:18%"><col style="width:20%"><col style="width:16%"><col style="width:11%"><col style="width:10%"></colgroup>
+                <colgroup><col style="width:30%"><col style="width:18%"><col style="width:24%"><col style="width:17%"><col style="width:11%"></colgroup>
                 <thead>
                     <tr>
                         <th>Karyawan</th>
                         <th>Tanggal</th>
-                        <th>Jadwal</th>
-                        <th>Status jadwal</th>
-                        <th>Kehadiran</th>
+                        <th>Jam kerja</th>
+                        <th>Status</th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
@@ -75,17 +71,21 @@
                         <tr>
                             <td>
                                 <div class="person">
-                                    <span class="avatar {{ $loop->even ? 'tint' : '' }}">{{ $item->pengguna->inisial }}</span>
+                                    <span class="avatar">{{ $item->pengguna->inisial }}</span>
                                     <div>
                                         <strong>{{ $item->pengguna->nama }}</strong>
                                         <small>{{ $item->pengguna->label_posisi }}</small>
                                     </div>
                                 </div>
                             </td>
-                            <td>{{ $item->tanggal->translatedFormat('d M Y') }}</td>
-                            <td>{{ $item->jadwal->nama }} ({{ $item->jadwal->rentang_jam }})</td>
-                            <td>{{ $item->status->nama }}</td>
-                            <td><span class="badge {{ $item->kelas_badge }}">{{ $item->status_tampil }}</span></td>
+                            <td><span class="tgl-riwayat"><strong>{{ $item->tanggal->translatedFormat('d M Y') }}</strong><small>{{ $item->tanggal->translatedFormat('l') }}</small></span></td>
+                            <td>
+                                <span class="tgl-riwayat">
+                                    <strong>{{ $item->jadwal->nama }}</strong>
+                                    <small>{{ $item->jadwal->rentang_jam }}{{ str_contains($item->status->nama, 'rumah') ? ', dari rumah' : '' }}</small>
+                                </span>
+                            </td>
+                            <td><span class="badge badge-status {{ $item->kelas_badge }}">{{ ucfirst(mb_strtolower($item->status_tampil)) }}</span></td>
                             <td>
                                 {{-- Dua slot tetap supaya ikon tidak bergeser antar baris --}}
                                 <div class="row-actions">
@@ -99,17 +99,20 @@
                                         </a>
                                     @endif
                                     @if ($item->bisa_dihapus)
-                                        <form action="{{ route('penjadwalan.destroy', $item) }}" method="POST">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="danger" title="Hapus" aria-label="Hapus penjadwalan">
+                                        <details class="popover-wrap">
+                                            <summary class="danger" title="Hapus" aria-label="Hapus jadwal {{ $item->pengguna->nama }} {{ $item->tanggal->translatedFormat('d M') }}">
                                                 <x-icon name="trash" :size="18" />
-                                            </button>
-                                        </form>
+                                            </summary>
+                                            <form class="popover-panel" action="{{ route('penjadwalan.destroy', $item) }}" method="POST">
+                                                @csrf
+                                                @method('DELETE')
+                                                <h4>Hapus jadwal ini?</h4>
+                                                <small class="popover-catatan">{{ $item->pengguna->nama }}, {{ $item->tanggal->translatedFormat('l, j F') }}.</small>
+                                                <button type="submit" class="btn btn-danger btn-xs btn-block">Ya, hapus</button>
+                                            </form>
+                                        </details>
                                     @else
-                                        <span class="is-disabled" title="Tidak dapat dihapus" aria-hidden="true">
-                                            <x-icon name="trash" :size="18" />
-                                        </span>
+                                        <span class="slot-kosong" aria-hidden="true"></span>
                                     @endif
                                 </div>
                             </td>

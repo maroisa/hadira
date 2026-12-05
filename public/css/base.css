@@ -21,15 +21,17 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
 
 :focus-visible { outline: 3px solid #21503F66; outline-offset: 2px; }
 
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
 /* Tombol */
 .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     height: 44px; padding: 0 22px; border-radius: var(--radius-md);
     font-size: 14px; font-weight: 600; white-space: nowrap;
-    transition: background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast);
+    transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform .1s var(--ease-out);
 }
 .btn:active:not(:disabled) { transform: scale(.97); }
-.btn-primary:hover { box-shadow: 0 6px 16px #86ae4540; }
 .btn-primary { background: var(--matcha-500); color: var(--on-matcha); font-weight: 800; }
 .btn-primary:hover { background: var(--orange-600); }
 .btn-teal { background: var(--teal-700); color: #fff; }

@@ -25,8 +25,10 @@ class PenjadwalanPenggunaController extends Controller
             'sampai' => ['nullable', 'date', 'after_or_equal:dari'],
         ]);
 
-        $dari = (string) $request->input('dari', today()->startOfMonth()->toDateString());
-        $sampai = (string) $request->input('sampai', today()->endOfMonth()->toDateString());
+        // Bawaan: jadwal yang akan datang (hari ini + 30 hari). Hari yang sudah lewat ada di Rekap,
+        // tetapi tetap bisa dibuka lewat saringan tanggal untuk mencatat izin/sakit yang terlambat.
+        $dari = (string) $request->input('dari', today()->toDateString());
+        $sampai = (string) $request->input('sampai', today()->addDays(30)->toDateString());
 
         $penjadwalans = PenjadwalanPengguna::query()
             ->with(['pengguna.jabatan', 'jadwal', 'status', 'kehadiran'])
@@ -34,9 +36,9 @@ class PenjadwalanPenggunaController extends Controller
             ->when($request->pengguna_id, fn ($q, $id) => $q->where('pengguna_id', $id))
             ->when($request->jadwal_id, fn ($q, $id) => $q->where('jadwal_id', $id))
             ->when($request->status_id, fn ($q, $id) => $q->where('status_id', $id))
-            ->orderByDesc('tanggal')
-            ->orderByDesc('id')
-            ->paginate(12)
+            ->orderBy('tanggal')
+            ->orderBy('id')
+            ->paginate(15)
             ->withQueryString();
 
         return view('penjadwalan.index', $this->pilihan() + compact('penjadwalans', 'dari', 'sampai'));
@@ -59,6 +61,7 @@ class PenjadwalanPenggunaController extends Controller
             'tanggal' => ['required', 'date', 'after_or_equal:today'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal'],
             'catatan' => ['nullable', 'string', 'max:255'],
+            'lewati_akhir_pekan' => ['nullable', 'boolean'],
         ], [
             'tanggal.after_or_equal' => 'Jadwal hanya dapat dibuat untuk hari ini atau tanggal mendatang.',
             'status_id.exists' => 'Cuti hanya dapat dicatat melalui menu Pengajuan Izin agar jatah cuti terpotong.',
@@ -74,10 +77,15 @@ class PenjadwalanPenggunaController extends Controller
 
         $dibuat = 0;
         $dilewati = 0;
+        $lewatiAkhirPekan = $request->boolean('lewati_akhir_pekan');
 
-        DB::transaction(function () use ($data, $periode, &$dibuat, &$dilewati): void {
+        DB::transaction(function () use ($data, $periode, $lewatiAkhirPekan, &$dibuat, &$dilewati): void {
             foreach ($data['pengguna_id'] as $penggunaId) {
                 foreach ($periode as $tanggal) {
+                    if ($lewatiAkhirPekan && $tanggal->isWeekend()) {
+                        continue;
+                    }
+
                     $sudahAda = PenjadwalanPengguna::query()
                         ->where('pengguna_id', $penggunaId)
                         ->whereDate('tanggal', $tanggal)

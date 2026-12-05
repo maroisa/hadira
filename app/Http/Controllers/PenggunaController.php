@@ -17,9 +17,10 @@ class PenggunaController extends Controller
     public function index(Request $request): View
     {
         $penggunas = $this->kueriFilter($request)
+            ->withCount(['penjadwalan', 'pengajuanIzin'])
             ->orderBy('nama')
             ->orderBy('id')
-            ->paginate(8)
+            ->paginate(15)
             ->withQueryString();
 
         $statistik = [

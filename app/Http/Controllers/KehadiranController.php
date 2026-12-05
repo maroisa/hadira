@@ -35,12 +35,15 @@ class KehadiranController extends Controller
             'total' => $data->count(),
             'bulan' => $bulan->format('Y-m'),
             'bulanLabel' => $bulan->translatedFormat('F Y'),
-            // Karyawan: riwayat berhenti di hari ini (hari mendatang ada di Jadwal Saya)
-            'periode' => '1 – '.($adalahAdmin ? $bulan->copy()->endOfMonth() : $bulan->copy()->endOfMonth()->min(today()))->translatedFormat('j F Y'),
+            // Riwayat dan rekap berhenti di hari ini
+            'periode' => '1 – '.$bulan->copy()->endOfMonth()->min(today())->translatedFormat('j F Y'),
             'status' => $request->input('status'),
         ];
 
         if (! $adalahAdmin) {
+            // Notifikasi karyawan mengarah ke halaman ini: membukanya berarti notifikasi sudah dilihat
+            NotifikasiController::tandai($request);
+
             $pengguna = $request->user();
             $tampil['pengajuans'] = $pengguna->pengajuanIzin()
                 ->latest()
@@ -215,11 +218,13 @@ class KehadiranController extends Controller
                 $bulan->copy()->startOfMonth()->toDateString(),
                 $bulan->copy()->endOfMonth()->toDateString(),
             ])
+            // Riwayat dan rekap hanya berisi hari yang sudah terjadi. Jadwal mendatang ada di
+            // Jadwal Saya (karyawan) dan Penjadwalan (admin), supaya datanya tidak tampil dobel.
+            ->whereDate('tanggal', '<=', today())
             ->when(
                 $semua,
                 fn ($q) => $q->when($request->pengguna_id, fn ($w, $id) => $w->where('pengguna_id', $id)),
-                // Karyawan hanya melihat yang sudah terjadi; jadwal mendatang ada di halaman Jadwal Saya
-                fn ($q) => $q->where('pengguna_id', $request->user()->id)->whereDate('tanggal', '<=', today()),
+                fn ($q) => $q->where('pengguna_id', $request->user()->id),
             )
             ->orderByDesc('tanggal')
             ->orderByDesc('id')

@@ -1,4 +1,5 @@
-@if ($paginator->total() > 0)
+{{-- Hanya tampil bila datanya lebih dari satu halaman; satu halaman tidak perlu keterangan "Menampilkan 1–3 dari 3" --}}
+@if ($paginator->hasPages())
     <div class="table-foot">
         <span>Menampilkan {{ $paginator->firstItem() }}–{{ $paginator->lastItem() }} dari {{ $paginator->total() }} data</span>
 

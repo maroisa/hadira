@@ -58,7 +58,8 @@ class DashboardController extends Controller
         $ringkasan = [
             'hadir' => $hitung->get('hadir', 0),
             'terlambat' => $hitung->get('terlambat', 0),
-            'izin' => $hitung->get('izin', 0) + $hitung->get('sakit', 0),
+            'izin' => $hitung->get('izin', 0) + $hitung->get('sakit', 0) + $hitung->get('cuti', 0),
+            'tanpa_keterangan' => $hitung->get('tanpa-keterangan', 0),
             'sisa_cuti' => max(0, (int) config('absensi.jatah_cuti', 12) - $pengguna->cutiTerpakai(today()->year)),
             'cuti_menunggu' => $pengguna->cutiMenunggu(today()->year),
         ];
@@ -86,7 +87,7 @@ class DashboardController extends Controller
         return view('dashboard.karyawan', [
             'salam' => $this->salamWaktu(),
             'namaDepan' => Str::of($pengguna->nama)->trim()->explode(' ')->first(),
-            'tanggal' => now()->translatedFormat('l, d F Y'),
+            'tanggal' => now()->translatedFormat('l, j F Y'),
             'bulanLabel' => now()->translatedFormat('F Y'),
             'jamSekarang' => now()->format('H:i'),
             'lokasiKantor' => config('absensi.lokasi_kantor'),
@@ -100,15 +101,9 @@ class DashboardController extends Controller
 
     private function untukAdmin(Pengguna $pengguna): View
     {
-        $totalKaryawan = Pengguna::query()->karyawan()->count();
-
-        $karyawanAktif = Pengguna::query()->karyawan()->where('aktif', true)->count();
-
         $kueriHariIni = PenjadwalanPengguna::query()->whereDate('tanggal', today());
 
         $ringkasan = [
-            'total_karyawan' => $totalKaryawan,
-            'karyawan_aktif' => $karyawanAktif,
             'terjadwal' => (clone $kueriHariIni)->count(),
             'sudah_absen' => (clone $kueriHariIni)->has('kehadiran')->count(),
             'belum_absen' => (clone $kueriHariIni)
@@ -129,27 +124,6 @@ class DashboardController extends Controller
                 ->count(),
         ];
 
-        $mulaiGrafik = today()->subDays(6);
-        $dataMingguan = PenjadwalanPengguna::query()
-            ->whereBetween('tanggal', [$mulaiGrafik->toDateString(), today()->toDateString()])
-            ->has('kehadiran')
-            ->get()
-            ->countBy(fn (PenjadwalanPengguna $p): string => $p->tanggal->toDateString());
-
-        $pembagi = max(1, $karyawanAktif);
-        $grafikMingguan = [];
-        for ($i = 6; $i >= 0; $i--) {
-            $hari = today()->subDays($i);
-            $jumlah = (int) $dataMingguan->get($hari->toDateString(), 0);
-            $grafikMingguan[] = [
-                'label' => $hari->translatedFormat('D'),
-                'tanggal' => $hari->translatedFormat('d M'),
-                'jumlah' => $jumlah,
-                'tinggi' => max(6, (int) round(($jumlah / $pembagi) * 96)),
-                'hari_ini' => $i === 0,
-            ];
-        }
-
         $jadwalHariIni = PenjadwalanPengguna::query()
             ->with(['pengguna.jabatan', 'jadwal', 'status', 'kehadiran'])
             ->whereDate('tanggal', today())
@@ -160,13 +134,7 @@ class DashboardController extends Controller
                     ->limit(1)
             )
             ->orderBy('id')
-            ->limit(10)
-            ->get();
-
-        $aktivitasTerbaru = Kehadiran::query()
-            ->with(['penjadwalan.pengguna', 'penjadwalan.status', 'penjadwalan.jadwal', 'penjadwalan.kehadiran'])
-            ->orderByRaw('COALESCE(waktu_keluar, waktu_masuk) DESC')
-            ->limit(5)
+            ->limit(50)
             ->get();
 
         $pengajuanMenunggu = PengajuanIzin::query()
@@ -179,11 +147,9 @@ class DashboardController extends Controller
         return view('dashboard.admin', [
             'salam' => $this->salamWaktu(),
             'namaDepan' => Str::of($pengguna->nama)->trim()->explode(' ')->first(),
-            'tanggal' => now()->translatedFormat('l, d F Y'),
+            'tanggal' => now()->translatedFormat('l, j F Y'),
             'ringkasan' => $ringkasan,
-            'grafikMingguan' => $grafikMingguan,
             'jadwalHariIni' => $jadwalHariIni,
-            'aktivitasTerbaru' => $aktivitasTerbaru,
             'pengajuanMenunggu' => $pengajuanMenunggu,
         ]);
     }

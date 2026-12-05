@@ -14,8 +14,8 @@
 .stats { display: grid; gap: 16px; grid-template-columns: repeat(4, 1fr); }
 .stats.cols-3 { grid-template-columns: repeat(3, 1fr); }
 .stat { padding: 20px 22px 20px; transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base); }
-.stat:hover { transform: translateY(-2px); box-shadow: 0 8px 22px #1e2a3210; }
-.stat-note { display: block; margin-top: 4px; font-size: 11.5px; color: var(--amber); }
+
+.stat-note { display: block; margin-top: 4px; font-size: 12px; color: var(--amber); }
 .stat-top { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--text-body); }
 .stat-num { margin-top: 8px; font: 700 32px/1.25 var(--font-head); color: var(--text-strong); letter-spacing: -0.02em; }
 .stat-num small { font: 400 13px var(--font-ui); color: var(--text-muted); letter-spacing: 0; margin-left: 4px; }
@@ -25,31 +25,31 @@
 .c-amber { color: var(--amber); } .bg-amber { background: var(--amber); }
 .c-blue  { color: var(--blue); }  .bg-blue  { background: var(--blue); }
 .c-gray  { color: var(--gray); }  .bg-gray  { background: var(--gray); }
+.c-red   { color: var(--red); }   .bg-red   { background: var(--red); }
 
-/* Badge status */
-.badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 11px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-.badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+/* Badge status: satu bentuk & ukuran untuk semua status, warnanya dari 4 nada status di tokens.css */
+.badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .badge-hadir { background: var(--green-bg); color: var(--green); }
 .badge-terlambat { background: var(--amber-bg); color: var(--amber); }
-.badge-izin { background: var(--blue-bg); color: var(--blue); }
-.badge-sakit { background: #F3ECFA; color: #7C4DB8; }
+.badge-izin, .badge-sakit, .badge-cuti { background: var(--blue-bg); color: var(--blue); }
+.badge-alpa, .badge-ditolak { background: var(--red-bg); color: var(--red); }
 .badge-nonaktif { background: var(--bg); color: var(--text-body); }
-.badge-cuti { background: #E6F5F3; color: #1F7A70; }
-.badge-ditolak { background: #FDF0F0; color: #B83232; }
-.badge-izin, .badge-sakit, .badge-cuti { white-space: nowrap; }
+/* Di kolom status tabel, semua badge selebar sama supaya kolomnya rata */
+/* Di tabel, status cukup teks berwarna: puluhan pil merah berderet terlalu ramai */
+.table .badge-status { min-width: 0; height: auto; padding: 0; background: transparent; font-weight: 700; }
 
-.cell-sub { display: block; margin-top: 2px; font-size: 11.5px; color: var(--text-muted); line-height: 1.35; }
+.cell-sub { display: block; margin-top: 2px; font-size: 12px; color: var(--text-muted); line-height: 1.35; }
 .cell-wrap { white-space: normal; line-height: 1.45; padding-top: 10px !important; padding-bottom: 10px !important; }
 .text-warn { color: var(--amber); font-weight: 600; font-size: 12.5px; }
 .col-aksi { width: 120px; }
-.pill-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--forest-800); color: #fff; font-size: 11.5px; font-weight: 700; }
+.pill-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--forest-800); color: #fff; font-size: 12px; font-weight: 700; }
 
 /* Tab segmen (status pengajuan) */
 .seg-tabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 18px; border-radius: 12px; background: var(--bg); max-width: 100%; overflow-x: auto; }
 .seg-tabs a { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 9px; font-size: 13.5px; font-weight: 500; color: var(--text-body); white-space: nowrap; transition: background var(--dur-fast), color var(--dur-fast); }
 .seg-tabs a:hover { color: var(--teal-700); }
 .seg-tabs a.active { background: #fff; color: var(--teal-700); font-weight: 600; box-shadow: 0 1px 4px #1e2a3214; }
-.seg-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 11.5px; background: #fff; color: var(--text-muted); }
+.seg-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 12px; background: #fff; color: var(--text-muted); }
 .seg-tabs a.active .seg-count { background: var(--teal-50); color: var(--teal-700); }
 
 .approve-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -72,7 +72,7 @@
 .alert-info { background: var(--teal-50); color: var(--teal-900); border-color: #D6E6C0; }
 .alert-warning { background: var(--amber-bg); color: #8A4D12; border-color: #F6D6B0; }
 .lokasi-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.lokasi-peta { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 600; color: var(--teal-700); }
+.lokasi-peta { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; color: var(--teal-700); }
 .lokasi-peta:hover { text-decoration: underline; }
 
 .field-error { display: block; margin-top: 6px; font-size: 12px; color: #C53030; }
@@ -112,7 +112,7 @@
 .person { display: flex; align-items: center; gap: 12px; }
 .person .avatar { width: 38px; height: 38px; }
 .person strong { display: block; font-size: 13.5px; font-weight: 600; color: var(--text-strong); line-height: 1.3; }
-.person small { display: block; font-size: 11.5px; color: var(--text-muted); line-height: 1.3; }
+.person small { display: block; font-size: 12px; color: var(--text-muted); line-height: 1.3; }
 .row-actions { display: flex; align-items: center; gap: 6px; }
 .row-actions form { display: contents; }
 .row-actions .edit { color: var(--teal-700); }
@@ -190,67 +190,20 @@
 @keyframes pudar { from { opacity: 0; } to { opacity: 1; } }
 @keyframes kilau { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(260%) skewX(-18deg); } }
 
-/* Judul & isi halaman masuk berurutan */
-.page-head > div:not(.head-actions) { animation: muncul-turun .45s var(--ease-out) backwards; }
-.head-actions { animation: pudar .5s .1s var(--ease-out) backwards; }
-.page-body > * { animation: muncul-naik .5s var(--ease-out) backwards; }
-.page-body > :nth-child(2) { animation-delay: .08s; }
-.page-body > :nth-child(3) { animation-delay: .16s; }
-.page-body > :nth-child(4) { animation-delay: .22s; }
-.page-body > :nth-child(n+5) { animation-delay: .28s; }
-
-/* Kartu statistik muncul satu per satu */
-.stats > .stat { animation: muncul-naik .5s var(--ease-out) backwards; }
-.stats > .stat:nth-child(1) { animation-delay: .1s; }
-.stats > .stat:nth-child(2) { animation-delay: .17s; }
-.stats > .stat:nth-child(3) { animation-delay: .24s; }
-.stats > .stat:nth-child(4) { animation-delay: .31s; }
-
-/* Baris tabel mengalir masuk (10 baris pertama saja supaya tetap ringan) */
-.table tbody tr { animation: pudar .4s var(--ease-out) backwards; }
-.table tbody tr:nth-child(1) { animation-delay: .18s; }
-.table tbody tr:nth-child(2) { animation-delay: .22s; }
-.table tbody tr:nth-child(3) { animation-delay: .26s; }
-.table tbody tr:nth-child(4) { animation-delay: .30s; }
-.table tbody tr:nth-child(5) { animation-delay: .34s; }
-.table tbody tr:nth-child(6) { animation-delay: .38s; }
-.table tbody tr:nth-child(7) { animation-delay: .42s; }
-.table tbody tr:nth-child(8) { animation-delay: .46s; }
-.table tbody tr:nth-child(9) { animation-delay: .50s; }
-.table tbody tr:nth-child(n+10) { animation-delay: .54s; }
-
 /* Popover/konfirmasi yang terbuka selalu di atas blok & baris setelahnya.
    Animasi masuk di atas memakai "backwards" supaya tidak menyisakan stacking context. */
 .page-body > :has(details[open]),
 .table tbody tr:has(details[open]),
 .card:has(details[open]) { position: relative; z-index: 35; }
 
-/* Kartu terangkat sedikit saat disorot */
-.card { transition: box-shadow var(--dur-base), transform var(--dur-base) var(--ease-out); }
-.summary-layout > .card:hover, .status-card:hover { box-shadow: 0 10px 28px #1e2a3212; }
-
-/* Kilau tipis yang lewat di tombol utama saat disorot */
-.btn-primary { position: relative; overflow: hidden; }
-.btn-primary::after {
-    content: ''; position: absolute; inset: 0 auto 0 0; width: 40%;
-    background: linear-gradient(90deg, transparent, #ffffff40, transparent);
-    transform: translateX(-120%) skewX(-18deg); pointer-events: none;
-}
-.btn-primary:hover::after { animation: kilau .7s var(--ease-out); }
-
-/* Lencana status memudar masuk */
-.badge { animation: pudar .5s .2s var(--ease-out) both; }
-
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: .01ms !important; }
     /* gerakan diganti pudar saja */
-    .page-head > div:not(.head-actions), .page-body > *, .stats > .stat,
     .alert, .popover-wrap[open] > .popover-panel { animation-name: pudar !important; }
-    .btn-primary:hover::after { animation: none; }
-    .chart-bar { animation: none; }
 }
 
-/* Logo Hadira: satu-satunya animasi yang berulang terus (siklus 3,2 detik).
+/* Logo Hadira: animasi berulang hanya di halaman masuk; di dalam aplikasi logo diam
+   supaya tidak ada gerakan terus-menerus di sudut mata saat bekerja.
    Kilap kaca menyapu kotak, lalu titik kepala berdenyut lembut seperti sinyal "hadir". */
 .logo-hadira { overflow: visible; filter: drop-shadow(0 2px 6px #12301f33); }
 .logo-hadira .logo-sapuan { animation: logo-sapu 3.2s cubic-bezier(.45,0,.2,1) infinite; }
@@ -262,3 +215,22 @@
 
 /* Logo sengaja tetap beranimasi walau pengaturan "kurangi gerakan" aktif:
    geraknya kecil, di tempat, dan menjadi identitas aplikasi. */
+/* Di layar lebar tabel selalu muat (table-layout: fixed), jadi pembungkusnya tidak perlu memotong.
+   Dengan begitu popover Tolak/Hapus di baris terakhir tidak terpotong. Di layar sempit tabel tetap bisa digeser. */
+@media (min-width: 861px) {
+    .table-wrap { overflow: visible; }
+}
+
+/* Tab halaman admin: garis bawah, sama dengan tab di halaman Profil */
+.tab-halaman { display: flex; gap: 4px; margin: -6px 0 20px; box-shadow: inset 0 -1px 0 var(--line); overflow-x: auto; scrollbar-width: none; }
+.tab-halaman a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 2px solid transparent; font-size: 14px; font-weight: 700; color: var(--text-muted); white-space: nowrap; transition: color var(--dur-fast), border-color var(--dur-fast); }
+.tab-halaman a:hover { color: var(--text-strong); }
+.tab-halaman a.aktif { color: var(--forest-700); border-bottom-color: var(--forest-700); }
+.tab-jumlah { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--amber-bg); color: var(--amber); }
+.nav-item .nav-jumlah { position: absolute; top: 4px; left: calc(50% + 4px); border: 2px solid var(--forest-800); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--peach-300); color: #7A3E1A; }
+@media (max-width: 860px) {
+    .nav-item .nav-jumlah { top: 50%; left: auto; right: 16px; transform: translateY(-50%); border: 0; }
+}
+
+.sidebar .logo-hadira, .page-brand .logo-hadira { filter: none; }
+.sidebar .logo-hadira *, .page-brand .logo-hadira * { animation: none !important; }

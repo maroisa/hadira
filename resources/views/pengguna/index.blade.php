@@ -1,7 +1,13 @@
 @extends('layouts.app')
-@section('title', 'Kelola Karyawan · Hadira')
-@section('heading', 'Kelola Karyawan')
-@section('subheading', 'Tambah, ubah, dan nonaktifkan akun karyawan.')
+@section('title', 'Karyawan · Hadira')
+@section('heading', 'Karyawan')
+@section('subheading', $statistik['aktif'].' karyawan aktif'.($statistik['nonaktif'] > 0 ? ', '.$statistik['nonaktif'].' nonaktif' : '').'.')
+
+@section('head_action')
+    <a href="{{ route('pengguna.create') }}" class="btn btn-primary btn-sm">
+        <x-icon name="plus" :size="18" />Tambah karyawan
+    </a>
+@endsection
 
 @section('content')
 @if ($konfirmasiHapus)
@@ -25,44 +31,11 @@
     </section>
 @endif
 
-<div class="stats cols-3">
-    <article class="card stat">
-        <div class="stat-top">Total karyawan <x-icon name="users" :size="20" class="c-blue" /></div>
-        <div class="stat-num">{{ $statistik['total'] }}<small>orang</small></div>
-        <div class="stat-bar bg-blue"></div>
-    </article>
-    <article class="card stat">
-        <div class="stat-top">Karyawan aktif <x-icon name="user-check" :size="20" class="c-green" /></div>
-        <div class="stat-num">{{ $statistik['aktif'] }}<small>orang</small></div>
-        <div class="stat-bar bg-green"></div>
-    </article>
-    <article class="card stat">
-        <div class="stat-top">Karyawan nonaktif <x-icon name="user-minus" :size="20" class="c-gray" /></div>
-        <div class="stat-num">{{ $statistik['nonaktif'] }}<small>orang</small></div>
-        <div class="stat-bar bg-gray"></div>
-    </article>
-</div>
-
-<section class="card" style="margin-top:28px">
-    <div class="card-head">
-        <div>
-            <h2>Daftar karyawan</h2>
-            <p>Data akun dan status aktif setiap karyawan.</p>
-        </div>
-        <div class="emp-actions">
-            <a href="{{ route('pengguna.ekspor', request()->query()) }}" class="btn btn-outline btn-sm">
-                <x-icon name="download" :size="18" />Ekspor CSV
-            </a>
-            <a href="{{ route('pengguna.create') }}" class="btn btn-primary btn-sm">
-                <x-icon name="plus" :size="18" />Tambah karyawan
-            </a>
-        </div>
-    </div>
-
+<section class="card">
     <form class="emp-filter" method="GET" action="{{ route('pengguna.index') }}">
         <div class="control search">
             <x-icon name="search" :size="18" />
-            <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari nama atau email karyawan...">
+            <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari nama atau email" aria-label="Cari karyawan">
         </div>
         <div class="control select">
             <select name="departemen" aria-label="Departemen">
@@ -76,8 +49,8 @@
         <div class="control select sm">
             <select name="aktif" aria-label="Status">
                 <option value="">Semua status</option>
-                <option value="1" @selected(request('aktif') === '1')>Aktif</option>
-                <option value="0" @selected(request('aktif') === '0')>Nonaktif</option>
+                <option value="1" @selected(request('aktif') === '1')>Aktif ({{ $statistik['aktif'] }})</option>
+                <option value="0" @selected(request('aktif') === '0')>Nonaktif ({{ $statistik['nonaktif'] }})</option>
             </select>
             <x-icon name="chevron-down" :size="16" />
         </div>
@@ -85,18 +58,17 @@
         @if (request()->hasAny(['q', 'departemen', 'aktif']))
             <a href="{{ route('pengguna.index') }}" class="btn btn-outline btn-sm">Atur ulang</a>
         @endif
+        <a href="{{ route('pengguna.ekspor', request()->query()) }}" class="btn btn-outline btn-sm emp-ekspor">
+            <x-icon name="download" :size="18" />Ekspor CSV
+        </a>
     </form>
 
     @if ($penggunas->isEmpty())
-        <div class="empty-state">
-            <x-icon name="users" :size="28" />
-            <h3>Tidak ada karyawan ditemukan</h3>
-            <p>Coba ubah kata pencarian atau filter yang dipilih.</p>
-        </div>
+        <p class="kosong-teks">Tidak ada karyawan yang cocok dengan pencarian ini.</p>
     @else
         <div class="table-wrap">
             <table class="table tall">
-                <colgroup><col style="width:31%"><col style="width:18%"><col style="width:19%"><col style="width:18%"><col style="width:14%"></colgroup>
+                <colgroup><col style="width:34%"><col style="width:20%"><col style="width:20%"><col style="width:16%"><col style="width:10%"></colgroup>
                 <thead>
                     <tr>
                         <th>Karyawan</th>
@@ -111,9 +83,9 @@
                         <tr>
                             <td>
                                 <div class="person">
-                                    <span class="avatar {{ $loop->even ? 'tint' : '' }}">{{ $item->inisial }}</span>
+                                    <span class="avatar">{{ $item->inisial }}</span>
                                     <div>
-                                        <strong>{{ $item->nama }}</strong>
+                                        <strong><a href="{{ route('pengguna.show', $item) }}" class="tautan-baris">{{ $item->nama }}</a></strong>
                                         <small>{{ $item->email }}</small>
                                     </div>
                                 </div>
@@ -121,21 +93,21 @@
                             <td>{{ $item->label_departemen }}</td>
                             <td>{{ $item->label_posisi }}</td>
                             <td>
-                                <span class="badge {{ $item->aktif ? 'badge-hadir' : 'badge-nonaktif' }}">
+                                <span class="badge badge-status {{ $item->aktif ? 'badge-hadir' : 'badge-nonaktif' }}">
                                     {{ $item->aktif ? 'Aktif' : 'Nonaktif' }}
                                 </span>
                             </td>
                             <td>
                                 <div class="row-actions">
-                                    <a href="{{ route('pengguna.show', $item) }}" title="Detail {{ $item->nama }}" aria-label="Detail {{ $item->nama }}">
-                                        <x-icon name="eye" :size="18" />
-                                    </a>
                                     <a href="{{ route('pengguna.edit', $item) }}" title="Ubah {{ $item->nama }}" aria-label="Ubah {{ $item->nama }}">
                                         <x-icon name="edit" :size="18" />
                                     </a>
-                                    <a href="{{ route('pengguna.index', array_merge(request()->query(), ['hapus' => $item->id])) }}" class="danger" title="Hapus {{ $item->nama }}" aria-label="Hapus {{ $item->nama }}">
-                                        <x-icon name="trash" :size="18" />
-                                    </a>
+                                    {{-- Hapus hanya untuk akun yang belum punya riwayat; selain itu cukup dinonaktifkan lewat Ubah --}}
+                                    @if ($item->penjadwalan_count === 0 && $item->pengajuan_izin_count === 0)
+                                        <a href="{{ route('pengguna.index', array_merge(request()->query(), ['hapus' => $item->id])) }}" class="danger" title="Hapus {{ $item->nama }}" aria-label="Hapus {{ $item->nama }}">
+                                            <x-icon name="trash" :size="18" />
+                                        </a>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -148,7 +120,4 @@
     @endif
 </section>
 
-<p class="info-plain" style="margin-top:20px">
-    <x-icon name="shield" :size="18" />Data karyawan hanya dapat diakses oleh administrator dan manajer yang berwenang.
-</p>
 @endsection

@@ -131,6 +131,18 @@ document.querySelectorAll('[data-geser]').forEach((geser) => {
     terapkan();
     area.classList.add('siap');
 
+    // Tandai selama kartu berputar, supaya bayangan (filter) dimatikan dan putaran tetap mulus
+    tiket.addEventListener('transitionrun', (event) => {
+        if (event.target === tiket && event.propertyName === 'transform' && ! tiket.classList.contains('ditarik')) {
+            area.classList.add('berputar');
+        }
+    });
+    ['transitionend', 'transitioncancel'].forEach((nama) => tiket.addEventListener(nama, (event) => {
+        if (event.target === tiket && event.propertyName === 'transform') {
+            area.classList.remove('berputar');
+        }
+    }));
+
     // Spasi pada checkbox (keyboard) juga memutar kartu ke arah yang sama
     toggle.addEventListener('change', () => putar(-1));
 

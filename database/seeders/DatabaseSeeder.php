@@ -51,8 +51,8 @@ class DatabaseSeeder extends Seeder
             ->orderBy('id')
             ->get();
 
-        // Buat riwayat 21 hari ke belakang hingga 5 hari ke depan (konversi seedHistory dari public/js/data/seed.js).
-        for ($selisih = 21; $selisih >= -5; $selisih--) {
+        // Buat riwayat 21 hari ke belakang hingga 14 hari ke depan, supaya Jadwal Saya tidak kosong saat demo.
+        for ($selisih = 21; $selisih >= -14; $selisih--) {
             $tanggal = today()->subDays($selisih);
 
             if ($selisih !== 0 && $tanggal->isWeekend()) {

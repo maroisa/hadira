@@ -15,15 +15,15 @@
 .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
 .sidebar .brand-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .brand-name { font: 800 18px var(--font-head); letter-spacing: -0.01em; color: #fff; }
-.brand-sub { font-size: 10.5px; letter-spacing: .14em; color: #ffffffd9; margin-top: 3px; }
+.brand-sub { display: none; }
 
-.nav-label { font-size: 9.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #A9C4B8; margin: 22px 0 10px; text-align: center; }
+.rail-pemisah { flex-shrink: 0; width: 28px; height: 2px; margin: 20px 0 16px; border-radius: 2px; background: #ffffff26; }
 .nav { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 0 12px; }
 .nav-item {
     position: relative; isolation: isolate;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
     min-height: 60px; padding: 8px 4px; border-radius: 18px;
-    font-size: 11px; font-weight: 700; line-height: 1.2; text-align: center; color: #A9C4B8;
+    font-size: 12px; font-weight: 700; line-height: 1.2; text-align: center; color: #A9C4B8;
     transition: background var(--dur-fast), color var(--dur-fast);
 }
 .nav-item:hover { background: #ffffff12; color: #fff; }
@@ -34,7 +34,7 @@
    ke menu baru (View Transitions antar halaman, tanpa JavaScript). */
 .nav-sorot {
     position: absolute; inset: 0; z-index: -1; border-radius: 18px;
-    background: var(--matcha-500); box-shadow: 0 6px 18px #9cc45a40;
+    background: var(--matcha-500); box-shadow: 0 1px 2px #12301f26;
     view-transition-name: nav-sorot;
 }
 
@@ -50,15 +50,15 @@
 
 /* Sorotan meluncur halus lalu melambat sampai berhenti (tanpa pantulan)... */
 ::view-transition-group(nav-sorot) {
-    animation-duration: .55s;
-    animation-timing-function: cubic-bezier(.22, 1, .36, 1);
+    animation-duration: .45s;
+    animation-timing-function: var(--ease-out);
 }
 /* ...dan sedikit memanjang selama bergerak, lalu kembali ke bentuk semula. */
-::view-transition-image-pair(nav-sorot) { animation: nav-cair .55s cubic-bezier(.22, 1, .36, 1); }
+::view-transition-image-pair(nav-sorot) { animation: nav-cair .45s var(--ease-out); }
 ::view-transition-old(nav-sorot), ::view-transition-new(nav-sorot) { animation-duration: .3s; }
 @keyframes nav-cair {
     0%, 100% { transform: scale(1, 1); }
-    30% { transform: scale(.94, 1.08); }
+    35% { transform: scale(.97, 1.04); }
 }
 
 /* Bantuan: tombol kecil di rail, isinya muncul di samping */
@@ -78,7 +78,7 @@
 }
 
 .page-head { position: relative; z-index: 40; display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
-.page-head h1 { font-size: 30px; font-weight: 900; line-height: 1.2; letter-spacing: -0.02em; }
+.page-head h1 { font-size: 28px; font-weight: 800; line-height: 1.2; letter-spacing: -0.015em; }
 .page-head p { margin-top: 4px; font-size: 15px; color: var(--text-body); }
 
 .head-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; margin-top: 4px; }
@@ -99,7 +99,7 @@
 .bell:hover { transform: rotate(-8deg); }
 .user-pill .meta { line-height: 1.25; }
 .user-pill strong { display: block; font-size: 13px; font-weight: 800; color: var(--text-strong); }
-.user-pill small { display: block; font-size: 11px; color: var(--text-muted); }
+.user-pill small { display: block; font-size: 12px; color: var(--text-muted); }
 .user-pill .icon { color: var(--text-body); }
 
 .avatar {
@@ -108,8 +108,9 @@
     background: var(--matcha-500); color: var(--forest-800);
     font: 900 13px var(--font-head);
 }
-.avatar.tint { background: var(--peach-300); color: #7A3E1A; }
 .avatar.lg { width: 88px; height: 88px; font-size: 30px; border-radius: 28px; }
 
-.page-foot { margin-top: auto; padding-top: 22px; display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
 .page-body { display: flex; flex-direction: column; }
+/* Notifikasi yang belum dilihat diberi titik kecil di depannya */
+.notif-item.baru { font-weight: 700; }
+.notif-item.baru::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--amber); vertical-align: 1px; }

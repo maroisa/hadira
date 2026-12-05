@@ -1,21 +1,15 @@
 @extends('layouts.app')
-@section('title', 'Ubah Jadwal Kerja · Hadira')
-@section('heading', 'Ubah Jadwal Kerja')
+@section('title', 'Ubah Jam Kerja · Hadira')
+@section('heading', 'Ubah Jam Kerja')
 @section('subheading', 'Perbarui jam kerja untuk ' . $jadwal->nama . '.')
 
-@section('head_action')
-    <a href="{{ route('jadwal.index') }}" class="btn btn-outline btn-sm">
-        <x-icon name="arrow-left" :size="16" />Kembali
-    </a>
-@endsection
-
 @section('content')
-<form class="card" action="{{ route('jadwal.update', $jadwal) }}" method="POST">
+<form class="card form-sempit" action="{{ route('jadwal.update', $jadwal) }}" method="POST">
     @csrf
     @method('PUT')
     <div class="form-grid">
         <div class="field full">
-            <label for="nama">Nama jadwal</label>
+            <label for="nama">Nama jam kerja</label>
             <div class="control">
                 <input id="nama" type="text" name="nama" value="{{ old('nama', $jadwal->nama) }}" required>
             </div>

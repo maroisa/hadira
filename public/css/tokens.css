@@ -8,7 +8,7 @@
     --matcha-500: #9CC45A;  /* aksen utama: tombol utama, stempel, sorotan */
     --matcha-600: #86AE45;
     --matcha-100: #EAF4DA;  /* latar lembut */
-    --cream: #FAF8F1;       /* lembar konten */
+    --cream: #F6F8F4;       /* lembar konten */
     --peach-300: #F6D9C4;   /* avatar */
 
     /* Nama lama tetap ada sebagai alias, supaya halaman yang belum dirombak ikut tema baru */
@@ -19,28 +19,30 @@
     --orange-500: var(--matcha-500);
     --orange-600: var(--matcha-600);
 
-    --bg: #F1EFE6;
+    --bg: #ECF0E9;
     --surface: #FFFFFF;
-    --line: #E6E3D7;
-    --field-disabled: #F0EEE6;
+    --line: #DDE3DA;
+    --field-disabled: #EBEFE8;
 
     --text-strong: #17271F;
     --text-body: #4C5A51;
-    --text-muted: #6B776F;   /* kontras >= 4.5:1 di atas krem */
+    --text-muted: #5C6860;   /* kontras >= 4.5:1 di atas krem */
     --on-matcha: #173A2E;    /* teks di atas tombol matcha */
 
-    /* Warna status */
-    --green: #2E7D4F;  --green-bg: #E3F1E4;
-    --amber: #B5501F;  --amber-bg: #FCE7DC;   /* terlambat */
-    --blue:  #5B4FC4;  --blue-bg:  #ECE9FA;   /* izin/sakit/cuti */
+    /* Warna status: hanya 4 nada, semua diredam supaya serasi dengan matcha.
+       hijau = beres, kuning tanah = perlu perhatian, biru batu = berhalangan resmi (izin/sakit/cuti), bata = masalah */
+    --green: #3D7A32;  --green-bg: #E6F1DA;
+    --amber: #9A5B12;  --amber-bg: #FAEBD3;   /* terlambat, menunggu */
+    --blue:  #3F6273;  --blue-bg:  #E3ECEF;   /* izin/sakit/cuti */
+    --red:   #A63F2D;  --red-bg:   #F8E4DE;   /* tanpa keterangan, ditolak */
     --gray:  #7C877F;
 
     /* Bentuk */
-    --radius-sheet: 34px;
-    --radius-card: 28px;
+    --radius-sheet: 24px;
+    --radius-card: 18px;
     --radius-md: 14px;
     --radius-sm: 10px;
-    --shadow-card: 0 1px 0 #e6e3d7;
+    --shadow-card: 0 1px 0 #dde3da;
 
     /* Tipografi */
     --font-ui: 'Nunito Sans', system-ui, sans-serif;
@@ -51,8 +53,11 @@
     --page-pad-x: 32px;
 
     /* Gerak: singkat, melambat saat datang */
-    --ease-out: cubic-bezier(.22, .61, .36, 1);
-    --ease-pegas: cubic-bezier(.34, 1.35, .64, 1);
-    --dur-fast: .15s;
-    --dur-base: .24s;
+    /* Gerak: perlambatan alami tanpa pantulan. --ease-pegas dipertahankan namanya untuk kode lama,
+       tetapi kini sama halusnya (dulu memantul/overshoot dan terasa goyang). */
+    --ease-out: cubic-bezier(.16, 1, .3, 1);
+    --ease-pegas: cubic-bezier(.22, 1, .36, 1);
+    --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+    --dur-fast: .16s;
+    --dur-base: .26s;
 }

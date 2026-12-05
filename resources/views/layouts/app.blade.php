@@ -22,7 +22,9 @@
             </a>
             <div class="page-title">
                 <h1>@yield('heading')</h1>
-                <p>@yield('subheading')</p>
+                @hasSection('subheading')
+                    <p>@yield('subheading')</p>
+                @endif
             </div>
             <div class="head-actions">
                 @hasSection('head_action')
@@ -30,18 +32,21 @@
                 @endif
 
                 <details class="popover-wrap">
-                    <summary class="bell {{ $notifikasi === [] ? 'kosong' : '' }}" aria-label="Notifikasi ({{ count($notifikasi) }})">
+                    <summary class="bell {{ $notifikasiBaru === 0 ? 'kosong' : '' }}" aria-label="Notifikasi ({{ $notifikasiBaru }} baru)" @if ($notifikasiBaru > 0 && ! $penggunaAktif->adalahAdmin()) data-tandai-dibaca="{{ route('notifikasi.dibaca') }}" data-token="{{ csrf_token() }}" @endif>
                         <x-icon name="bell" :size="20" />
                     </summary>
                     <div class="popover-panel">
                         <h4>Notifikasi</h4>
                         @forelse ($notifikasi as $item)
-                            <a href="{{ $item['url'] }}" class="notif-item">{{ $item['teks'] }}</a>
+                            <a href="{{ $item['url'] }}" @class(['notif-item', 'baru' => $item['baru']])>{{ $item['teks'] }}</a>
                         @empty
                             <p>Tidak ada notifikasi baru.</p>
                         @endforelse
                     </div>
                 </details>
+                @if ($notifikasiBaru > 0 && ! $penggunaAktif->adalahAdmin())
+                    <script src="{{ asset('js/notifikasi.js') }}?v={{ @filemtime(public_path('js/notifikasi.js')) }}" defer></script>
+                @endif
 
                 <a href="{{ route('profil.edit') }}" class="user-pill">
                     <span class="avatar">{{ $penggunaAktif->inisial }}</span>
@@ -57,11 +62,6 @@
             @include('partials.flash')
             @yield('content')
         </main>
-
-        <footer class="page-foot">
-            <span>© {{ now()->year }} Hadira. Semua hak dilindungi.</span>
-            <span>Waktu Indonesia Barat (WIB) · {{ now()->format('H:i') }}</span>
-        </footer>
     </div>
 </div>
 @endsection

@@ -1,10 +1,12 @@
 @extends('layouts.app')
 @section('title', 'Jadwal Saya · Hadira')
 @section('heading', 'Jadwal Saya')
-@section('subheading', 'Mulai besok. Semua di '.config('absensi.lokasi_kantor', 'Kantor Pusat').', kecuali yang ditandai WFH.')
+@section('subheading', $shiftBerikutnya
+    ? 'Mulai besok. Semua di '.config('absensi.lokasi_kantor', 'Kantor Pusat').', kecuali yang ditandai WFH.'
+    : 'Jadwal kerja yang sudah ditugaskan admin untukmu.')
 
 @section('head_action')
-    <a href="{{ route('dashboard', ['izin' => 1]) }}" class="btn btn-primary btn-sm">
+    <a href="{{ route('dashboard', ['izin' => 'baru']) }}" class="btn btn-primary btn-sm">
         <x-icon name="plus" :size="18" />Ajukan izin / sakit / cuti
     </a>
 @endsection
@@ -95,7 +97,7 @@
                                                 $menitKerja = (int) \Carbon\Carbon::parse($jadwal->jadwal->jam_masuk)->diffInMinutes(\Carbon\Carbon::parse($jadwal->jadwal->jam_pulang));
                                             @endphp
                                             <div class="sb-info">
-                                                <div class="sb-label">{{ $berikutnya ? 'Berikutnya' : $hari['tanggal']->translatedFormat('l') }} · {{ $kapan($hari['tanggal']) }}</div>
+                                                <div class="sb-label">{{ $berikutnya ? 'Berikutnya' : $hari['tanggal']->translatedFormat('l') }}, {{ $kapan($hari['tanggal']) }}</div>
                                                 <div class="sb-tanggal">{{ $hari['tanggal']->translatedFormat('l, j F') }}</div>
                                                 <div class="rute {{ $dariRumah ? 'rute-rumah' : '' }}">
                                                     <span class="rute-titik"><x-icon name="rumah" :size="20" /></span>
@@ -111,14 +113,14 @@
                                             <div class="sb-jam">
                                                 <div class="sb-label">Jam kerja</div>
                                                 <div class="sb-tanggal">{{ $jamDari($jadwal->jadwal->jam_masuk) }} – {{ $jamDari($jadwal->jadwal->jam_pulang) }}</div>
-                                                <p>{{ $jadwal->jadwal->nama }} · {{ $lamaDari($menitKerja) }}</p>
+                                                <p>{{ $jadwal->jadwal->nama }}, {{ $lamaDari($menitKerja) }}</p>
                                                 @if ($jadwal->catatan)
                                                     <p class="sb-catatan">{{ $jadwal->catatan }}</p>
                                                 @endif
                                             </div>
                                         @elseif ($tidakHadir)
                                             <div class="sb-info">
-                                                <div class="sb-label">{{ $statusNama }} · disetujui</div>
+                                                <div class="sb-label">{{ $statusNama }} disetujui</div>
                                                 <div class="sb-tanggal">{{ $hari['tanggal']->translatedFormat('l, j F') }}</div>
                                                 <p class="sb-aturan"><x-icon name="check" :size="15" />Tidak perlu absen di hari ini.</p>
                                             </div>
@@ -128,7 +130,7 @@
                                             </div>
                                         @else
                                             <div class="sb-info">
-                                                <div class="sb-label">Pengajuan {{ mb_strtolower($hari['menunggu']->jenis) }} · menunggu</div>
+                                                <div class="sb-label">Pengajuan {{ mb_strtolower($hari['menunggu']->jenis) }} menunggu</div>
                                                 <div class="sb-tanggal">{{ $hari['tanggal']->translatedFormat('l, j F') }}</div>
                                                 <p class="sb-aturan"><x-icon name="clock" :size="15" />Menunggu keputusan admin. Belum ada jadwal kerja di hari ini.</p>
                                             </div>
@@ -143,7 +145,7 @@
                         </li>
                     @else
                         <li class="rel-hari rel-libur">
-                            <span>{{ $hari['tanggal']->translatedFormat('D j') }}</span>&nbsp;· libur
+                            <span>{{ $hari['tanggal']->translatedFormat('D j') }}</span>, libur
                         </li>
                     @endif
                 @endforeach
@@ -186,7 +188,7 @@
                                     $judulTgl = $jenis ? ['kerja' => 'Kerja di kantor', 'wfh' => 'Kerja dari rumah', 'cuti' => 'Cuti', 'izin' => 'Izin/sakit', 'menunggu' => 'Pengajuan menunggu'][$jenis] : null;
                                 @endphp
                                 @if ($tanggalBaris->has($kunciTgl))
-                                    <a href="#hari-{{ $kunciTgl }}" data-tanggal="{{ $kunciTgl }}" class="{{ $kelasHari }} {{ $kunciTgl === $tanggalDipilih ? 'dipilih' : '' }}" title="{{ $judulTgl }} · lihat detail">{{ $tgl->day }}</a>
+                                    <a href="#hari-{{ $kunciTgl }}" data-tanggal="{{ $kunciTgl }}" class="{{ $kelasHari }} {{ $kunciTgl === $tanggalDipilih ? 'dipilih' : '' }}" title="{{ $judulTgl }}">{{ $tgl->day }}</a>
                                 @else
                                     <span class="{{ $kelasHari }}" @if ($tgl->isToday()) title="Hari ini" @endif>{{ $tgl->day }}</span>
                                 @endif
@@ -204,12 +206,10 @@
         </div>
     </section>
 @empty
-    <section class="card">
-        <div class="empty-state">
-            <x-icon name="calendar" :size="28" />
-            <h3>Belum ada jadwal mendatang</h3>
-            <p>Jadwal kerja baru akan muncul setelah ditugaskan oleh admin.</p>
-        </div>
+    <section class="card jadwal-kosong">
+        <h2>Belum ada jadwal mendatang</h2>
+        <p>Admin belum membuat jadwal kerjamu untuk hari-hari ke depan. Begitu dibuat, jadwalnya langsung muncul di sini. Kalau seharusnya kamu sudah punya jadwal, kabari <a href="mailto:hr@hadira.id">hr@hadira.id</a>.</p>
+        <a href="{{ route('kehadiran.index') }}" class="btn btn-outline btn-sm">Lihat riwayat absensi</a>
     </section>
 @endforelse
 

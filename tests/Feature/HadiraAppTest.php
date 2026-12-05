@@ -19,19 +19,21 @@ beforeEach(function (): void {
     Jabatan::query()->create(['nama' => 'karyawan']);
 });
 
-test('tamu diarahkan ke halaman masuk saat mengakses rute terlindungi dan halaman masuk bebas dari ketergantungan script js', function (): void {
+test('tamu diarahkan ke halaman masuk saat mengakses rute terlindungi dan form masuk tetap jalan tanpa javascript', function (): void {
     $this->get(route('dashboard'))->assertRedirect(route('login'));
     $this->get(route('kehadiran.index'))->assertRedirect(route('login'));
     $this->get(route('pengguna.index'))->assertRedirect(route('login'));
 
-    $respons = $this->get(route('login', ['peran' => 'admin']));
-
-    $respons->assertOk()
-        ->assertSee('Masuk sebagai Admin')
-        ->assertDontSee('<script', false);
+    // Form dikirim biasa lewat POST; JavaScript hanya hiasan (maskot & latar) dan dimuat defer
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertSee('action="'.route('login.store').'" method="POST"', false)
+        ->assertSee('type="password"', false)
+        ->assertSee('js/login-tunas.js', false)
+        ->assertDontSee('role="tablist"', false);
 });
 
-test('karyawan dan admin dapat masuk sesuai tab peran dan ditolak bila peran tidak sesuai atau nonaktif', function (): void {
+test('karyawan dan admin masuk dari form yang sama dan diarahkan sesuai perannya, akun nonaktif ditolak', function (): void {
     $karyawan = Pengguna::factory()->create([
         'email' => 'ayu@hadira.id',
         'password' => Hash::make('password123'),
@@ -45,13 +47,12 @@ test('karyawan dan admin dapat masuk sesuai tab peran dan ditolak bila peran tid
         'password' => Hash::make('password123'),
     ]);
 
-    // Karyawan salah memilih tab admin
+    // Kata sandi salah
     $this->post(route('login.store'), [
         'email' => 'ayu@hadira.id',
-        'password' => 'password123',
-        'peran' => 'admin',
+        'password' => 'salah',
     ])->assertSessionHasErrors([
-        'email' => 'Akun ini bukan akun admin. Pilih tab Karyawan.',
+        'email' => 'Email atau kata sandi salah.',
     ]);
     $this->assertGuest();
 
@@ -59,7 +60,6 @@ test('karyawan dan admin dapat masuk sesuai tab peran dan ditolak bila peran tid
     $this->post(route('login.store'), [
         'email' => 'nonaktif@hadira.id',
         'password' => 'password123',
-        'peran' => 'karyawan',
     ])->assertSessionHasErrors([
         'email' => 'Akun Anda tidak aktif. Hubungi HR.',
     ]);
@@ -69,7 +69,6 @@ test('karyawan dan admin dapat masuk sesuai tab peran dan ditolak bila peran tid
     $this->post(route('login.store'), [
         'email' => 'ayu@hadira.id',
         'password' => 'password123',
-        'peran' => 'karyawan',
         'ingat' => '1',
     ])->assertRedirect(route('dashboard'));
     $this->assertAuthenticatedAs($karyawan);
@@ -86,7 +85,6 @@ test('karyawan dan admin dapat masuk sesuai tab peran dan ditolak bila peran tid
     $this->post(route('login.store'), [
         'email' => 'admin@hadira.id',
         'password' => 'password123',
-        'peran' => 'admin',
     ])->assertRedirect(route('dashboard'));
     $this->assertAuthenticatedAs($admin);
 
@@ -356,7 +354,6 @@ test('proses masuk tetap berjalan normal saat menggunakan penyimpanan cache data
     $this->post(route('login.store'), [
         'email' => 'cachetest@hadira.id',
         'password' => 'password123',
-        'peran' => 'karyawan',
     ])->assertRedirect(route('dashboard'));
 
     $this->assertAuthenticatedAs($karyawan);
