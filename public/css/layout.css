@@ -1,9 +1,9 @@
 /* Kerangka aplikasi: rail hijau hutan di kiri + konten di "lembar" krem bersudut bulat. */
-.app { display: flex; min-height: 100vh; background: var(--forest-800); padding: 14px 14px 14px 0; }
+.app { display: flex; min-height: 100vh; background: var(--forest-800); padding: 0 14px 0 0; }
 
 /* ---------- Rail navigasi ---------- */
 .sidebar {
-    position: sticky; top: 14px; align-self: flex-start;
+    position: sticky; top: 14px; align-self: flex-start; margin-top: 14px;
     width: var(--sidebar-w); height: calc(100vh - 28px); flex-shrink: 0;
     display: flex; flex-direction: column; align-items: center;
     color: #fff; padding: 10px 0 4px;
@@ -73,8 +73,8 @@
 /* ---------- Lembar konten ---------- */
 .main {
     flex: 1; min-width: 0; display: flex; flex-direction: column;
-    min-height: calc(100vh - 28px); padding: 30px var(--page-pad-x) 22px;
-    background: var(--cream); border-radius: var(--radius-sheet);
+    min-height: 100vh; padding: 30px var(--page-pad-x) 22px;
+    background: var(--cream); border-radius: 0;
 }
 
 .page-head { position: relative; z-index: 40; display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
@@ -111,6 +111,21 @@
 .avatar.lg { width: 88px; height: 88px; font-size: 30px; border-radius: 28px; }
 
 .page-body { display: flex; flex-direction: column; }
+
+/* Masuk halaman: blok konten naik sedikit sambil memudar, satu per satu.
+   Judul tidak ikut bergerak karena posisinya sama di tiap halaman (kalau ikut, layar terasa berkedip).
+   Kurvanya lebih landai dari --ease-out supaya pudarnya merata, tidak "meloncat" di awal.
+   "backwards" agar setelah selesai tidak tersisa transform yang mengganggu popover. */
+.page-body > :not(.alert, script, .profil),
+.profil > * { animation: halaman-masuk .6s cubic-bezier(.25, .6, .3, 1) backwards; }
+.page-body > :nth-child(2), .profil > :nth-child(2) { animation-delay: .06s; }
+.page-body > :nth-child(3), .profil > :nth-child(3) { animation-delay: .12s; }
+.page-body > :nth-child(n+4), .profil > :nth-child(n+4) { animation-delay: .16s; }
+@keyframes halaman-masuk { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .page-body > :not(.alert, script, .profil), .profil > * { animation-name: pudar; }
+}
 /* Notifikasi yang belum dilihat diberi titik kecil di depannya */
 .notif-item.baru { font-weight: 700; }
 .notif-item.baru::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--amber); vertical-align: 1px; }
